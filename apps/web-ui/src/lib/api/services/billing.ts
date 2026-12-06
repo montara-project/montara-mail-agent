@@ -6,6 +6,7 @@ const path = '/api/v1/me/billing'
 
 const resources = (): BillingResources => ({
   plans: () => api.get(`${path}/plans`),
+  updatePlan: (code, body) => api.put(`${path}/plans/${encodeURIComponent(code)}`, body),
   subscription: () => api.get(`${path}/subscription`),
   checkout: (body) => api.post(`${path}/subscription/checkout`, body),
   autoRenew: (body) => api.post(`${path}/subscription/auto-renew`, body),

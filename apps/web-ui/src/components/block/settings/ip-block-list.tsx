@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { ArrowUpRight, Ban, Info, Plus } from 'lucide-react'
+import { ArrowUpRight, Ban, Info, Loader2, Plus, Search } from 'lucide-react'
 import React from 'react'
 import { toast } from 'sonner'
 
@@ -14,8 +14,10 @@ import SimpleAlertDialog from '@/components/block/common/simple-alert-dialog'
 import SimpleAlertScrollableDialogForm from '@/components/block/common/simple-alert-scrollable-dialog-form'
 import { Button } from '@/components/ui/button'
 import { FieldDescription } from '@/components/ui/field'
+import { Input, InputWrapper } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useAppForm } from '@/hooks/form'
+import { useDebounce } from '@/hooks/use-debounce'
 import { toastAxiosError } from '@/lib/api/axios-error'
 import { parseDto } from '@/lib/api/dtos/parse'
 import { IP_BLOCK_DURATIONS, IPBlockSchema } from '@/lib/api/dtos/settings/ip-block/schema'
@@ -212,10 +214,18 @@ function Loading() {
  */
 export default function IPBlockList() {
   const [blocking, setBlocking] = React.useState(false)
-  const { data, isPending, isError, error, refetch } = useQuery(queries.ipBlocks.list())
+  const [search, setSearch] = React.useState('')
+  const debouncedSearch = useDebounce(search.trim(), 300)
+  const { data, isPending, isFetching, isError, error, refetch } = useQuery(
+    queries.ipBlocks.list(debouncedSearch)
+  )
   const blocks = data?.data ?? []
   const auto = data?.metadata.auto
   const { page, setPage, pageCount, first, pageItems: pageBlocks } = usePaged(blocks, PAGE_SIZE)
+
+  React.useEffect(() => {
+    setPage(1)
+  }, [debouncedSearch, setPage])
 
   return (
     <SettingsPage>
@@ -259,6 +269,19 @@ export default function IPBlockList() {
           </>
         }
       >
+        <InputWrapper className="mb-2 w-auto">
+          <Search aria-hidden />
+          <Input
+            type="search"
+            placeholder="Search IP, reason, source, or email…"
+            aria-label="Search blocked addresses"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          {isFetching && !isPending && (
+            <Loader2 className="text-muted-foreground size-3.5 animate-spin" aria-hidden />
+          )}
+        </InputWrapper>
         <QueryState
           isPending={isPending}
           isError={isError}
@@ -272,10 +295,12 @@ export default function IPBlockList() {
                 <Ban className="text-ink-3 size-4" aria-hidden />
               </span>
               <p className="text-[0.84375rem] leading-[1.0625rem] font-semibold">
-                No blocked addresses
+                {debouncedSearch ? 'No matching blocked addresses' : 'No blocked addresses'}
               </p>
               <p className="text-ink-3 text-[0.75rem] leading-[0.9375rem]">
-                Addresses you block, and the ones the server blocks on its own, show here.
+                {debouncedSearch
+                  ? 'Try another IP address, reason, or source.'
+                  : 'Addresses you block, and the ones the server blocks on its own, show here.'}
               </p>
             </div>
           }

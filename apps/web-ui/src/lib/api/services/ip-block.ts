@@ -5,7 +5,7 @@ import { api } from '../client-fetch'
 const path = '/api/v1/ip-blocks'
 
 const resources = (): IPBlockResources => ({
-  list: () => api.get(path),
+  list: (search) => api.get(path, { params: search ? { search } : undefined }),
   store: (body) => api.post(path, body),
   delete: (id) => api.delete(`${path}/${id}`),
 })

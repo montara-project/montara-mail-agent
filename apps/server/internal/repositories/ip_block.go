@@ -2,6 +2,7 @@ package repositories
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -24,10 +25,18 @@ func scanIPBlock(row rowScanner) (models.IPBlock, error) {
 
 // Active lists the blocks in force, newest first.
 func (r *IPBlockRepository) Active(ctx context.Context) ([]models.IPBlock, error) {
+	return r.SearchActive(ctx, "")
+}
+
+// SearchActive lists the blocks in force, newest first, optionally filtered by
+// a case-insensitive substring match over network, reason, source or creator email.
+func (r *IPBlockRepository) SearchActive(ctx context.Context, search string) ([]models.IPBlock, error) {
+	w := newWhere("(b.expires_at IS NULL OR b.expires_at > now())")
+	w.search(strings.TrimSpace(search), "b.network::text", "b.reason", "b.source", "COALESCE(u.email, '')")
 	rows, err := r.queryContext(ctx, `
 		SELECT `+ipBlockColumns+` FROM ip_blocks b LEFT JOIN users u ON u.id = b.created_by
-		WHERE b.expires_at IS NULL OR b.expires_at > now()
-		ORDER BY b.created_at DESC`)
+		WHERE `+strings.Join(w.conds, " AND ")+`
+		ORDER BY b.created_at DESC`, w.args...)
 	if err != nil {
 		return nil, err
 	}

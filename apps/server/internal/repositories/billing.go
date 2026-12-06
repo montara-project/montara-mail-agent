@@ -56,6 +56,33 @@ func (r *PlanRepository) ByCode(ctx context.Context, code string) (models.Plan, 
 	return scanPlan(r.queryRowContext(ctx, `SELECT `+planColumns+` FROM plans WHERE code = $1`, code))
 }
 
+// Update edits a plan's display fields, pricing and enforcement limits.
+// discount_amount <= 0 is stored as NULL to satisfy the table CHECK constraint.
+func (r *PlanRepository) Update(ctx context.Context, code string, p models.Plan) (models.Plan, error) {
+	var discount any
+	var discountEndsAt any
+	if p.DiscountAmount > 0 {
+		discount = p.DiscountAmount
+		discountEndsAt = p.DiscountEndsAt
+	}
+	return scanPlan(r.queryRowContext(ctx, `
+		UPDATE plans
+		SET name = $2,
+			description = $3,
+			amount = $4,
+			discount_amount = $5,
+			discount_ends_at = $6,
+			max_email_accounts = $7,
+			max_organizations = $8,
+			weekly_tokens = $9,
+			updated_at = now()
+		WHERE code = $1
+		RETURNING `+planColumns,
+		code, p.Name, p.Description, p.Amount, discount, discountEndsAt,
+		p.MaxEmailAccounts, p.MaxOrganizations, p.WeeklyTokens,
+	))
+}
+
 // SubscriptionRepository keeps one paid period per user, joined to its plan
 // for the user-facing view. One live (pending or active) subscription per
 // user is enforced by a partial unique index; ended ones stay as history.

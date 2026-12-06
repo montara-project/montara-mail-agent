@@ -3,19 +3,22 @@ import { useQuery } from '@tanstack/react-query'
 import SectionHeading from '@/components/block/common/section-heading'
 import { SettingsPage } from '@/components/block/common/settings-card'
 import PendingPayments from '@/components/block/settings/billing/pending-payments'
+import PlanEditorCard from '@/components/block/settings/billing/plan-editor-card'
 import PlanWalletCard from '@/components/block/settings/billing/plan-wallet-card'
 import PlansComparison from '@/components/block/settings/billing/plans-comparison'
 import RecentTransactions from '@/components/block/settings/billing/recent-transactions'
 import TokenTopUpCard from '@/components/block/settings/billing/token-topup-card'
 import UsageCard from '@/components/block/settings/billing/usage-card'
 import { queries } from '@/lib/api/queries'
+import { COMMUNITY } from '@/lib/constants/edition'
 
 /** Control Center > Billing: the plan and the wallet it renews from, the
  * week's AI usage, the wallet's top-up row, and the plans. */
 export default function QuotaSettings() {
   const securityQuery = useQuery(queries.profile.security())
+  const isSuperUser = Boolean(securityQuery.data?.super_user)
   // A super user has no plan to buy past and no wallet to top up.
-  const showPurchases = !securityQuery.data?.super_user
+  const showPurchases = !isSuperUser
 
   return (
     <SettingsPage>
@@ -32,6 +35,8 @@ export default function QuotaSettings() {
           Usage
         </p>
         <UsageCard />
+
+        {!COMMUNITY && isSuperUser && <PlanEditorCard />}
 
         {showPurchases && (
           <>

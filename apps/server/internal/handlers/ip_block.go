@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"net/netip"
+	"strings"
 	"time"
 
 	"github.com/gofiber/fiber/v3"
@@ -39,12 +40,17 @@ func (h *ipBlockHandler) superUser(c fiber.Ctx) (uuid.UUID, error) {
 }
 
 // List returns the blocks in force, newest first; the metadata states the
-// automatic rule, for the page to explain it.
+// automatic rule, for the page to explain it. An optional ?search= query
+// filters by network, reason, source or creator email.
 func (h *ipBlockHandler) List(c fiber.Ctx) error {
 	if _, err := h.superUser(c); err != nil {
 		return err
 	}
-	blocks, err := h.app.Repositories.IPBlock.Active(c.Context())
+	search := strings.TrimSpace(c.Query("search"))
+	if len([]rune(search)) > 100 {
+		return apperr.New(apperr.KindBadRequest, "search must be at most 100 characters")
+	}
+	blocks, err := h.app.Repositories.IPBlock.SearchActive(c.Context(), search)
 	if err != nil {
 		return err
 	}

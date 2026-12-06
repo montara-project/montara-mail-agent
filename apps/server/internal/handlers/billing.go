@@ -76,6 +76,65 @@ func (h *billingHandler) Plans(c fiber.Ctx) error {
 	return dtos.List(c, plans, dtos.ListMeta(len(plans), 0, len(plans)))
 }
 
+// UpdatePlan edits a plan's pricing and enforcement limits (super user only,
+// Cloud Edition only). Reloads the in-memory plan catalog so new weekly_tokens
+// and limits take effect immediately without a restart.
+func (h *billingHandler) UpdatePlan(c fiber.Ctx) error {
+	uid, err := lib.ContextGetUID(c)
+	if err != nil {
+		return apperr.ErrUnauthorized
+	}
+	super, err := isSuperUser(c.Context(), h.app, uid)
+	if err != nil {
+		return err
+	}
+	if !super {
+		return apperr.New(apperr.KindForbidden, "only a super user can update plans")
+	}
+
+	code := strings.TrimSpace(c.Params("code"))
+	if code == "" {
+		return apperr.New(apperr.KindBadRequest, "plan code is required")
+	}
+	var body dtos.BillingPlanUpdateBody
+	if err := lib.ValidateRequestBody(c, &body); err != nil {
+		return err
+	}
+	if body.Amount < 0 {
+		return apperr.New(apperr.KindBadRequest, "amount must be 0 or greater")
+	}
+	if body.DiscountAmount < 0 || body.DiscountAmount > body.Amount {
+		return apperr.New(apperr.KindBadRequest, "discount_amount must be between 0 and amount")
+	}
+	if body.MaxEmailAccounts != nil && *body.MaxEmailAccounts <= 0 {
+		return apperr.New(apperr.KindBadRequest, "max_email_accounts must be positive or unlimited")
+	}
+	if body.MaxOrganizations != nil && *body.MaxOrganizations <= 0 {
+		return apperr.New(apperr.KindBadRequest, "max_organizations must be positive or unlimited")
+	}
+	if body.WeeklyTokens != nil && *body.WeeklyTokens <= 0 {
+		return apperr.New(apperr.KindBadRequest, "weekly_tokens must be positive or unlimited")
+	}
+
+	updated, err := h.app.Repositories.Plan.Update(c.Context(), code, models.Plan{
+		Name:             strings.TrimSpace(body.Name),
+		Description:      strings.TrimSpace(body.Description),
+		Amount:           body.Amount,
+		DiscountAmount:   body.DiscountAmount,
+		DiscountEndsAt:   body.DiscountEndsAt,
+		MaxEmailAccounts: body.MaxEmailAccounts,
+		MaxOrganizations: body.MaxOrganizations,
+		WeeklyTokens:     body.WeeklyTokens,
+	})
+	if err != nil {
+		return err
+	}
+	if err := h.app.ReloadPlans(c.Context()); err != nil {
+		return err
+	}
+	return dtos.OK(c, updated)
+}
+
 // Subscription returns the signed-in user's live (pending or active)
 // subscription, or null when they have none.
 func (h *billingHandler) Subscription(c fiber.Ctx) error {

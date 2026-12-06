@@ -22,7 +22,7 @@ export type IPBlockListResponse = ApiListResponse<
 >
 
 export type IPBlockResources = {
-  list: () => Promise<AxiosResponse<IPBlockListResponse>>
+  list: (search?: string) => Promise<AxiosResponse<IPBlockListResponse>>
   store: (body: IPBlockBody) => Promise<AxiosItemResponse<Models.IPBlock>>
   delete: (id: string) => Promise<AxiosDeleteResponse>
 }

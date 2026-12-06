@@ -104,6 +104,7 @@ func routes(r *fiber.App, app *app.Application) {
 		// Pricing plans, the subscription that renews from the IDR wallet, and
 		// the wallet's ledger and top-ups.
 		me.Get("/billing/plans", h.Billing.Plans)
+		me.Put("/billing/plans/:code", idempotent, h.Billing.UpdatePlan)
 		me.Get("/billing/subscription", h.Billing.Subscription)
 		me.Post("/billing/subscription/checkout", slow, idempotent, h.Billing.Checkout)
 		me.Post("/billing/subscription/auto-renew", idempotent, h.Billing.AutoRenew)
