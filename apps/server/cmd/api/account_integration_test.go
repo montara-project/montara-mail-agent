@@ -101,7 +101,7 @@ func testAccountSettings(t *testing.T, call callFunc, cookies func() string, db 
 		t.Fatalf("microsoft callback with a bad code: %d %v, want 502", status, out)
 	}
 
-	if status, out := call(http.MethodGet, "/api/v1/me/security", token, nil); status != http.StatusOK || data(out)["has_password"] != true || data(out)["has_google"] != false || data(out)["has_microsoft"] != false || data(out)["totp_enabled"] != false {
+	if status, out := call(http.MethodGet, "/api/v1/me/security", token, nil); status != http.StatusOK || data(out)["has_password"] != true || data(out)["has_google"] != false || data(out)["has_microsoft"] != false || data(out)["has_oidc"] != false || data(out)["totp_enabled"] != false {
 		t.Fatalf("security: %d %v", status, out)
 	}
 

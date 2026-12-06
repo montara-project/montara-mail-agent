@@ -5,6 +5,7 @@ import {
   ArrowRight,
   Clock3,
   Fingerprint,
+  KeyRound,
   Lock,
   Mail,
   Shield,
@@ -221,6 +222,9 @@ export default function LoginForm({
     refetch: refetchOAuth,
   } = useQuery(queries.auth.oauthProviders())
   const oauthButtons = OAUTH_BUTTONS.filter((b) => oauthProviders?.sign_in.includes(b.provider))
+  const hasOidc = Boolean(oauthProviders?.sign_in.includes('oidc'))
+  const oidcName = oauthProviders?.oidc_name || 'SSO'
+  const passwordAvailable = oauthProviders?.email_password !== false
   const canPasskey = passkeysSupported()
 
   const enter = async () => {
@@ -252,10 +256,10 @@ export default function LoginForm({
     }
   }
 
-  const signInWith = async (provider: OAuthProvider) => {
+  const signInWith = async (provider: OAuthProvider, label?: string) => {
     setRedirecting(provider)
     try {
-      const authUrl = await startOAuthSignIn(provider)
+      const authUrl = await startOAuthSignIn(provider, label)
       window.location.assign(authUrl)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'An error occurred')
@@ -360,6 +364,17 @@ export default function LoginForm({
         )}
         {step === 'password' && (
           <>
+            {hasOidc && (
+              <Button
+                type="button"
+                className="h-11 w-full gap-2 rounded-[0.625rem] text-[0.875rem] font-bold"
+                disabled={redirecting !== null || passkeyPending}
+                onClick={() => void signInWith('oidc', oidcName)}
+              >
+                <KeyRound className="size-4" aria-hidden />
+                {redirecting === 'oidc' ? 'Redirecting…' : `Continue with ${oidcName}`}
+              </Button>
+            )}
             {oauthButtons.length > 0 && (
               <div className="flex flex-row gap-2">
                 {oauthButtons.map(({ provider, label, logo }) => (
@@ -391,7 +406,7 @@ export default function LoginForm({
             )}
             {oauthFailed && (
               <p className="text-[0.75rem] text-ink-3">
-                Couldn't load Google and Outlook sign-in.{' '}
+                Couldn't load sign-in providers.{' '}
                 <button
                   type="button"
                   className="font-semibold text-foreground underline underline-offset-2"
@@ -401,73 +416,84 @@ export default function LoginForm({
                 </button>
               </p>
             )}
-            {(oauthButtons.length > 0 || oauthFailed || canPasskey) && (
-              <div className="flex items-center gap-2.5" aria-hidden>
-                <span className="h-px grow bg-border" />
-                <span className="font-mono text-[0.6875rem] font-semibold text-ink-faint">or</span>
-                <span className="h-px grow bg-border" />
-              </div>
+            {passwordAvailable &&
+              (hasOidc || oauthButtons.length > 0 || oauthFailed || canPasskey) && (
+                <div className="flex items-center gap-2.5" aria-hidden>
+                  <span className="h-px grow bg-border" />
+                  <span className="font-mono text-[0.6875rem] font-semibold text-ink-faint">
+                    or
+                  </span>
+                  <span className="h-px grow bg-border" />
+                </div>
+              )}
+            {!passwordAvailable && !hasOidc && oauthButtons.length === 0 && !canPasskey && (
+              <p className="text-[0.78125rem] text-muted-foreground">
+                No sign-in method is currently available on this server. Check your OIDC
+                configuration.
+              </p>
             )}
-            <form
-              className={AUTH_FIELDS}
-              noValidate
-              onSubmit={(e) => {
-                e.preventDefault()
-                // "Continue with email" reveals the password; the next press signs in.
-                if (!showPassword) {
-                  flushSync(() => setShowPassword(true))
-                  document.getElementById('password')?.focus()
-                } else {
-                  form.handleSubmit()
-                }
-              }}
-            >
-              <form.AppField
-                name="email"
-                children={(field) => (
-                  <field.TextField
-                    label="Email address"
-                    icon={Mail}
-                    type="email"
-                    autoComplete="username"
-                    placeholder="hello@montaramail.web.id"
-                  />
-                )}
-              />
-              <LazyMotion features={domAnimation}>
-                <AnimatePresence initial={false}>
-                  {showPassword && (
-                    // The side padding keeps overflow-hidden from clipping the focus rings.
-                    <m.div
-                      className="-mx-1 overflow-hidden px-1"
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: 'auto', opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: reduceMotion ? 0 : 0.25, ease: [0.2, 0, 0, 1] }}
-                    >
-                      <form.AppField
-                        name="password"
-                        children={(field) => (
-                          <field.PasswordField label="Password" autoComplete="current-password" />
-                        )}
-                      />
-                    </m.div>
-                  )}
-                </AnimatePresence>
-              </LazyMotion>
-              <form.AppForm>
-                {/* Reversed so the arrow trails the label, as in the design. */}
-                <form.SubmitButton
-                  label={showPassword ? 'Sign in' : 'Continue with email'}
-                  icon={showPassword ? undefined : ArrowRight}
-                  className={cn(
-                    'h-11 w-full rounded-[0.625rem] px-4 text-[0.875rem] font-bold [&_svg]:size-3.5',
-                    !showPassword && 'flex-row-reverse'
+            {passwordAvailable && (
+              <form
+                className={AUTH_FIELDS}
+                noValidate
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  // "Continue with email" reveals the password; the next press signs in.
+                  if (!showPassword) {
+                    flushSync(() => setShowPassword(true))
+                    document.getElementById('password')?.focus()
+                  } else {
+                    form.handleSubmit()
+                  }
+                }}
+              >
+                <form.AppField
+                  name="email"
+                  children={(field) => (
+                    <field.TextField
+                      label="Email address"
+                      icon={Mail}
+                      type="email"
+                      autoComplete="username"
+                      placeholder="hello@montaramail.web.id"
+                    />
                   )}
                 />
-              </form.AppForm>
-            </form>
-            {lastEmail && (
+                <LazyMotion features={domAnimation}>
+                  <AnimatePresence initial={false}>
+                    {showPassword && (
+                      // The side padding keeps overflow-hidden from clipping the focus rings.
+                      <m.div
+                        className="-mx-1 overflow-hidden px-1"
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: reduceMotion ? 0 : 0.25, ease: [0.2, 0, 0, 1] }}
+                      >
+                        <form.AppField
+                          name="password"
+                          children={(field) => (
+                            <field.PasswordField label="Password" autoComplete="current-password" />
+                          )}
+                        />
+                      </m.div>
+                    )}
+                  </AnimatePresence>
+                </LazyMotion>
+                <form.AppForm>
+                  {/* Reversed so the arrow trails the label, as in the design. */}
+                  <form.SubmitButton
+                    label={showPassword ? 'Sign in' : 'Continue with email'}
+                    icon={showPassword ? undefined : ArrowRight}
+                    className={cn(
+                      'h-11 w-full rounded-[0.625rem] px-4 text-[0.875rem] font-bold [&_svg]:size-3.5',
+                      !showPassword && 'flex-row-reverse'
+                    )}
+                  />
+                </form.AppForm>
+              </form>
+            )}
+            {passwordAvailable && lastEmail && (
               <div className="flex flex-col gap-[0.4375rem] border-t border-border pt-2">
                 <span className="font-mono text-[0.6875rem] font-semibold text-ink-faint">
                   Recently used

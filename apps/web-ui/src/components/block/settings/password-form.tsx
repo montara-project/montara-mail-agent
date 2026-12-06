@@ -98,16 +98,18 @@ function PasswordForm() {
   )
 }
 
-/** How an account without a password, or one linked to Google or Microsoft, signs in. */
+/** How an account without a password, or one linked to Google, Microsoft or OIDC, signs in. */
 function SignInMethod({ security }: { security: Models.UserSecurity }) {
   const { data: me } = useQuery(queries.auth.profile())
   const { mask } = useHideEmails()
-  // Google first when both are linked; they share the account's one address.
+  // Google first when multiple are linked; they share the account's one address.
   const linked = security.has_google
     ? { name: 'Google', logo: googleLogo }
     : security.has_microsoft
       ? { name: 'Microsoft', logo: outlookLogo }
-      : null
+      : security.has_oidc
+        ? { name: security.oidc_name || 'SSO', logo: null }
+        : null
 
   return (
     <SettingsCard
@@ -120,7 +122,11 @@ function SignInMethod({ security }: { security: Models.UserSecurity }) {
       {linked ? (
         <div className="grid gap-3">
           <div className="flex items-center gap-3 text-sm">
-            <img src={linked.logo} alt="" className="size-5 shrink-0" />
+            {linked.logo ? (
+              <img src={linked.logo} alt="" className="size-5 shrink-0" />
+            ) : (
+              <KeyRound className="text-muted-foreground size-5 shrink-0" aria-hidden />
+            )}
             <div className="grid min-w-0">
               <span className="font-medium">{linked.name}</span>
               <span className="text-muted-foreground truncate">{mask(me?.user?.email ?? '')}</span>
@@ -162,7 +168,7 @@ export default function PasswordSettings() {
 
   return (
     <>
-      {(data.has_google || data.has_microsoft || !data.has_password) && (
+      {(data.has_google || data.has_microsoft || data.has_oidc || !data.has_password) && (
         <SignInMethod security={data} />
       )}
       {data.has_password && (

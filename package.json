@@ -2,29 +2,37 @@
   "name": "montara-mail-agent",
   "version": "1.8.0",
   "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
   "scripts": {
-    "dev": "pnpm -r --parallel run dev",
-    "dev:main-web": "pnpm --filter @montara-mail/main-web dev",
-    "dev:web-ui": "pnpm --filter @montara-mail/web-ui dev",
-    "dev:server": "pnpm --filter @montara-mail/server dev",
-    "dev:docs": "pnpm --filter @montara-mail/docs dev",
-    "build": "pnpm -r build",
-    "typecheck": "pnpm -r exec tsc --noEmit",
-    "deploy:main-web": "pnpm --filter @montara-mail/main-web run deploy",
-    "deploy:docs": "pnpm --filter @montara-mail/docs build && pnpm --filter @montara-mail/docs run deploy",
+    "dev": "bun run --filter '*' dev",
+    "dev:main-web": "bun run --filter @montara-mail/main-web dev",
+    "dev:web-ui": "bun run --filter @montara-mail/web-ui dev",
+    "dev:server": "bun run --filter @montara-mail/server dev",
+    "dev:docs": "bun run --filter @montara-mail/docs dev",
+    "build": "bun run --filter '*' build",
+    "typecheck": "bun run --filter '*' typecheck",
+    "deploy:main-web": "bun run --filter @montara-mail/main-web deploy",
+    "deploy:docs": "bun run --filter @montara-mail/docs build && bun run --filter @montara-mail/docs deploy",
+    "check:file-size": "bun run scripts/check-file-size-all.ts",
+    "audit:prod": "bun audit --prod",
+    "doctor": "bunx react-doctor@latest",
     "release": "release-it",
     "release:prepare": "release-it --ci --no-git.tag --no-git.push --no-github.release",
     "release:publish": "release-it --ci --no-increment --no-git.commit --no-git.push --github.release",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "format": "oxfmt",
-    "format:check": "oxfmt --check",
+    "format:fix": "oxfmt --write .",
+    "format:check": "oxfmt --check .",
     "prepare": "husky || true"
   },
   "devDependencies": {
     "@commitlint/cli": "21.2.4",
     "@commitlint/config-conventional": "21.2.4",
     "@release-it/conventional-changelog": "12.0.2",
+    "@types/bun": "^1.4.4",
     "eslint-plugin-perfectionist": "^5.13.0",
     "husky": "9.1.7",
     "lint-staged": "17.6.0",
@@ -32,8 +40,17 @@
     "oxlint": "1.89.0",
     "release-it": "21.1.1"
   },
-  "engines": {
-    "node": ">=22"
+  "overrides": {
+    "fflate": ">=0.7.5",
+    "undici": ">=7.30.1",
+    "vite": ">=8.3.3",
+    "zod": ">=4.6.6"
   },
-  "packageManager": "pnpm@11.10.0"
+  "packageManager": "bun@1.4.4",
+  "trustedDependencies": [
+    "esbuild",
+    "lightningcss",
+    "workerd",
+    "sharp"
+  ]
 }

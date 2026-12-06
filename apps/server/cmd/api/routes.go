@@ -27,7 +27,15 @@ func routes(r *fiber.App, app *app.Application) {
 	r.Get("/health", h.Health.Check)
 	exempt := clientExempt(app)
 
-	// Authula: email & password, Google OAuth2 and magic-link sign-in,
+	// Email and password sign-in is enabled by default; it is blocked here
+	// only when OIDC_DISABLE_PASSWORD_LOGIN is set while OIDC is configured.
+	// Blocked here rather than by disabling the plugin, which the super-user
+	// seeder still needs.
+	if !app.Config.PasswordLogin() {
+		r.Use(authBasePath+"/email-password", func(fiber.Ctx) error { return fiber.ErrNotFound })
+	}
+
+	// Authula: email & password, Google OAuth2, OIDC and magic-link sign-in,
 	// plus GET /me and POST /sign-out, all under authBasePath. The limiter
 	// guards password guessing and sign-in/reset email flooding.
 	r.Use(authBasePath,

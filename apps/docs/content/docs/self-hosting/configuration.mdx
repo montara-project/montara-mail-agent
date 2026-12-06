@@ -44,6 +44,13 @@ Every setting is an environment variable, or the flag of the same name (`/app/ap
 | `FROM_ADDRESS`, `RESEND_API_KEY` | The sender (a verified Resend domain) and key for verification, reset and magic-link emails. Required by Cloud; Community may leave them empty, which turns off password reset and magic links. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google sign-in; empty disables it. See [OAuth apps](/self-hosting/oauth). |
 | `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET` | Microsoft (Outlook) sign-in; empty disables it. See [OAuth apps](/self-hosting/oauth). |
+| `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | Generic OIDC sign-in (Pocket ID, Keycloak, etc.); empty `OIDC_ISSUER` disables it. See [OAuth apps](/self-hosting/oauth). |
+| `OIDC_PROVIDER_NAME` | Login button label for OIDC (default `Pocket ID`). |
+| `OIDC_REDIRECT_URL` | Optional callback URL override; derived from `AUTH_BASE_URL` when empty. |
+| `OIDC_REQUIRE_EMAIL_VERIFIED` | Require `email_verified` from the OIDC provider (default `true`). |
+| `OIDC_AUTO_PROVISION` | Create a user on first verified OIDC sign-in (default `true`). |
+| `OIDC_DISABLE_PASSWORD_LOGIN` | Disable email and password sign-in while OIDC is configured (default `false`). |
+| `OIDC_LINK_EXISTING_ACCOUNTS` | Link verified OIDC emails to existing accounts (`true`; `false` is rejected at boot). |
 
 ## Mail
 

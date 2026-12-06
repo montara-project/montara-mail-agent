@@ -48,7 +48,7 @@ export interface TokenPairData {
   expires_in: number
 }
 
-/** GET /api/v1/auth/oauth2/authorize/{google,microsoft}. Authula answers unwrapped. */
+/** GET /api/v1/auth/oauth2/authorize/{google,microsoft,oidc}. Authula answers unwrapped. */
 export interface OAuthAuthUrl {
   auth_url: string
 }
@@ -56,7 +56,11 @@ export interface OAuthAuthUrl {
 /** GET /api/v1/oauth-providers: the providers whose OAuth client is configured. */
 export interface OAuthProviders {
   /** "Login with" buttons. */
-  sign_in: ('google' | 'microsoft')[]
+  sign_in: ('google' | 'microsoft' | 'oidc')[]
+  /** Configured OIDC display name (e.g. "Pocket ID"). */
+  oidc_name?: string
+  /** False when OIDC_DISABLE_PASSWORD_LOGIN turns off password sign-in. */
+  email_password?: boolean
   /** "Connect" buttons, by mailbox provider (gmail, outlook, yahoo, zoho). */
   mailbox: string[]
 }
@@ -77,6 +81,10 @@ export interface UserSecurity {
   has_google: boolean
   /** The account is linked to Microsoft sign-in. */
   has_microsoft: boolean
+  /** The account is linked to generic OIDC single sign-on. */
+  has_oidc: boolean
+  /** Display name of the linked OIDC provider when configured. */
+  oidc_name?: string
   totp_enabled: boolean
   /** Sees the Platform pages, such as IP Block. */
   super_user: boolean

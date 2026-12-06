@@ -374,7 +374,7 @@ func (i tokenIssuer) route() authulamodels.Route {
 // through Resend. Authula migrates its own tables (users, accounts, sessions,
 // verifications) into authSchema of the app database when it starts, and
 // mirror runs after every user it creates or updates.
-func newAuth(cfg config.Config, mirror, personalOrg func(*authulamodels.User) error, activities *repositories.ActivityLogRepository, passkeys *passkey.Service, logger *slog.Logger) *authula.Auth {
+func newAuth(cfg config.Config, mirror, personalOrg func(*authulamodels.User) error, users *repositories.UserRepository, activities *repositories.ActivityLogRepository, passkeys *passkey.Service, logger *slog.Logger) *authula.Auth {
 	// Assigned below; the hooks that use it only run once requests arrive.
 	var auth *authula.Auth
 
@@ -387,9 +387,12 @@ func newAuth(cfg config.Config, mirror, personalOrg func(*authulamodels.User) er
 		totpSameSite = "none"
 	}
 
+	// created tells the OIDC gate whether a sign-in just made its user.
+	created := newCreatedUsers()
 	userHooks := &authulamodels.ServiceHooks[authulamodels.User]{}
 	userHooks.RegisterAfterCreate(mirror)
 	userHooks.RegisterAfterCreate(personalOrg)
+	userHooks.RegisterAfterCreate(created.mark)
 	userHooks.RegisterAfterUpdate(mirror)
 
 	// Sign-up, magic links and Google all create users through this service,
@@ -453,6 +456,10 @@ func newAuth(cfg config.Config, mirror, personalOrg func(*authulamodels.User) er
 	googleEnabled := cfg.Auth.GoogleClientID != ""
 	if !googleEnabled {
 		logger.Warn("google sign-in disabled: google-client-id is not set")
+	}
+	oidcEnabled := cfg.Auth.OIDC.Enabled()
+	if !oidcEnabled {
+		logger.Warn("oidc sign-in disabled: oidc-issuer is not set")
 	}
 
 	// Only the Community Edition may run without (see validateFlag). The
@@ -541,13 +548,27 @@ func newAuth(cfg config.Config, mirror, personalOrg func(*authulamodels.User) er
 				ExpiresIn: 15 * time.Minute,
 			}),
 			oauth2plugin.New(oauth2plugintypes.OAuth2PluginConfig{
-				Enabled: googleEnabled,
+				Enabled: googleEnabled || oidcEnabled,
 				Providers: map[string]oauth2plugintypes.ProviderConfig{
 					"google": {
 						Enabled:      &googleEnabled,
 						ClientID:     cfg.Auth.GoogleClientID,
 						ClientSecret: cfg.Auth.GoogleClientSecret,
 						RedirectURL:  authConfig.BaseURL + authBasePath + "/oauth2/callback/google",
+					},
+					// Endpoints come from the issuer's discovery document (resolveOIDC).
+					// Authula attaches a sign-in to an existing user only when the email
+					// is marked verified.
+					oidcProvider: {
+						Enabled:            &oidcEnabled,
+						ClientID:           cfg.Auth.OIDC.ClientID,
+						ClientSecret:       cfg.Auth.OIDC.ClientSecret,
+						RedirectURL:        oidcRedirectURL(cfg),
+						AuthURL:            cfg.Auth.OIDC.AuthURL,
+						TokenURL:           cfg.Auth.OIDC.TokenURL,
+						UserInfoURL:        cfg.Auth.OIDC.UserInfoURL,
+						Scopes:             []string{"openid", "email", "profile"},
+						EmailVerifiedField: "email_verified",
 					},
 				},
 			}),
@@ -615,13 +636,34 @@ func newAuth(cfg config.Config, mirror, personalOrg func(*authulamodels.User) er
 		Order: -1,
 	})
 
+	// Enforce OIDC auto-provisioning and email verification before
+	// claimVerifiedEmail (1), totp.intercept (5), session (10) and jwt (15):
+	// a refusal leaves neither a session cookie nor tokens.
+	auth.RegisterHook(authulamodels.Hook{
+		Stage:   authulamodels.HookAfter,
+		Matcher: isOIDCSignIn,
+		Handler: oidcGate{
+			autoProvision:   cfg.Auth.OIDC.AutoProvision,
+			requireVerified: cfg.Auth.OIDC.RequireEmailVerified,
+			isNew:           created.take,
+			user: func(ctx context.Context, id string) (*authulamodels.User, error) {
+				return auth.CoreServices().UserService.GetByID(ctx, id)
+			},
+			remove: users.Purge,
+		}.hook,
+		Order: 0,
+	})
+
 	// An OAuth sign-in proves the address. Runs before totp.intercept (5),
-	// which drops the success mark for a two-factor user.
+	// which drops the success mark for a two-factor user. OIDC carries its own
+	// email_verified claim enforced by oidcGate above.
 	auth.RegisterHook(authulamodels.Hook{
 		Stage: authulamodels.HookAfter,
 		Matcher: func(reqCtx *authulamodels.RequestContext) bool {
 			success, _ := reqCtx.Values[authulamodels.ContextAuthSuccess.String()].(bool)
-			return success && reqCtx.Actor != nil && strings.HasPrefix(reqCtx.Path, authBasePath+"/oauth2/callback/")
+			return success && reqCtx.Actor != nil &&
+				strings.HasPrefix(reqCtx.Path, authBasePath+"/oauth2/callback/") &&
+				!strings.HasSuffix(reqCtx.Path, oidcCallbackPath)
 		},
 		Handler: func(reqCtx *authulamodels.RequestContext) error {
 			return claimVerifiedEmail(reqCtx.Request.Context(), auth.CoreServices(), reqCtx.Actor.ID)
