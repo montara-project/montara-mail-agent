@@ -501,7 +501,7 @@ func newAuth(cfg config.Config, mirror, personalOrg func(*authulamodels.User) er
 			// Google and magic-link sign-in would later attach to by email.
 			emailpasswordplugin.New(emailpasswordplugintypes.EmailPasswordPluginConfig{
 				Enabled:                  true,
-				DisableSignUp:            config.Community(),
+				DisableSignUp:            config.Community() || !cfg.PasswordLogin(),
 				MinPasswordLength:        8,
 				MaxPasswordLength:        128,
 				RequireEmailVerification: true,
@@ -510,7 +510,12 @@ func newAuth(cfg config.Config, mirror, personalOrg func(*authulamodels.User) er
 				PasswordResetExpiresIn:   time.Hour,
 				ServiceHooks: &emailpasswordplugintypes.EmailPasswordServiceHooksConfig{
 					SignIn: &emailpasswordplugintypes.SignInServiceHooksConfig{
-						BeforeSignIn: refuseUnverified,
+						BeforeSignIn: func(ctx context.Context, u *authulamodels.User) error {
+							if !cfg.PasswordLogin() {
+								return errors.New("password sign-in is disabled")
+							}
+							return refuseUnverified(ctx, u)
+						},
 					},
 					// A reset password must also lock out whoever stole the old
 					// one, and the API keys and passkeys they could have made

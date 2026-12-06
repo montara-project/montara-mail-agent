@@ -3,6 +3,8 @@ import { isAxiosError } from 'axios'
 
 import { getQueryClient } from '@/lib/providers/react-query'
 
+import type { BillingPlanUpdateBody } from '../services/types/billing'
+
 import { services } from '../services'
 
 const BILLING_QUERY_KEY = 'billing'
@@ -102,8 +104,23 @@ const walletTopup = () => {
   })
 }
 
+const updatePlan = () => {
+  const qc = getQueryClient()
+  return mutationOptions({
+    mutationFn: async ({ code, body }: { code: string; body: BillingPlanUpdateBody }) => {
+      const res = await services.billing.updatePlan(code, body)
+      return res.data.data
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: [BILLING_QUERY_KEY] })
+      qc.invalidateQueries({ queryKey: ['quota'] })
+    },
+  })
+}
+
 export const billingQueries = {
   plans,
+  updatePlan,
   subscription,
   wallet,
   walletTopups,

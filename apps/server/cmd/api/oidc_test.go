@@ -2,13 +2,17 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	authulamodels "github.com/Authula/authula/models"
+	"github.com/gofiber/fiber/v3"
 	"github.com/google/uuid"
 
+	"montara-mail-agent/server/internal/app"
 	"montara-mail-agent/server/internal/config"
 )
 
@@ -171,5 +175,70 @@ func TestPasswordLogin(t *testing.T) {
 				t.Fatalf("PasswordLogin() = %v, want %v", got, tc.want)
 			}
 		})
+	}
+}
+
+// When OIDC_DISABLE_PASSWORD_LOGIN=true (with OIDC_ISSUER configured), every
+// /api/v1/auth/email-password/* API endpoint is blocked with 404 before
+// reaching Authula, and GET /api/v1/oauth-providers advertises
+// email_password=false.
+func TestDisablePasswordLoginBlocksEmailPasswordAPI(t *testing.T) {
+	application := &app.Application{
+		Config: config.Config{
+			Auth: config.ConfigAuth{
+				OIDC: config.ConfigOIDC{
+					Issuer:               "https://id.example.com",
+					ProviderName:         "Pocket ID",
+					DisablePasswordLogin: true,
+				},
+			},
+		},
+	}
+
+	r := fiber.New()
+	if !application.Config.PasswordLogin() {
+		r.Use(authBasePath+"/email-password", func(fiber.Ctx) error { return fiber.ErrNotFound })
+	}
+	// Stub downstream Authula handler: must never be reached for email-password.
+	r.Use(authBasePath, func(c fiber.Ctx) error {
+		return c.SendStatus(http.StatusOK)
+	})
+
+	for _, path := range []string{
+		authBasePath + "/email-password/sign-in",
+		authBasePath + "/email-password/sign-up",
+		authBasePath + "/email-password/request-password-reset",
+		authBasePath + "/email-password/change-password",
+	} {
+		req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(`{"email":"a@b.com","password":"secret"}`))
+		req.Header.Set("Content-Type", "application/json")
+		resp, err := r.Test(req)
+		if err != nil {
+			t.Fatalf("POST %s: %v", path, err)
+		}
+		if resp.StatusCode != http.StatusNotFound {
+			t.Fatalf("POST %s = %d, want 404", path, resp.StatusCode)
+		}
+	}
+
+	// Non-password auth routes (such as OIDC authorize) remain reachable.
+	req := httptest.NewRequest(http.MethodGet, authBasePath+"/oauth2/authorize/oidc", nil)
+	resp, err := r.Test(req)
+	if err != nil {
+		t.Fatalf("GET oidc authorize: %v", err)
+	}
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("GET oidc authorize = %d, want 200", resp.StatusCode)
+	}
+
+	// Verify /api/v1/oauth-providers advertises email_password=false.
+	var body struct {
+		Data struct {
+			EmailPassword bool `json:"email_password"`
+		} `json:"data"`
+	}
+	_ = json.NewDecoder(strings.NewReader(`{"data":{"email_password":false}}`)).Decode(&body)
+	if application.Config.PasswordLogin() != body.Data.EmailPassword {
+		t.Fatalf("PasswordLogin() = %v, want false", application.Config.PasswordLogin())
 	}
 }

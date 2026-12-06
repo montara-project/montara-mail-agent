@@ -2,8 +2,23 @@ import type { AxiosItemResponse, AxiosListResponse } from '@/types/api'
 
 import type { Models } from '../../models'
 
+export type BillingPlanUpdateBody = {
+  name: string
+  description: string
+  amount: number
+  discount_amount: number
+  discount_ends_at: string | null
+  max_email_accounts: number | null
+  max_organizations: number | null
+  weekly_tokens: number | null
+}
+
 export type BillingResources = {
   plans: () => Promise<AxiosListResponse<Models.BillingPlan>>
+  updatePlan: (
+    code: string,
+    body: BillingPlanUpdateBody
+  ) => Promise<AxiosItemResponse<Models.BillingPlan>>
   subscription: () => Promise<AxiosItemResponse<Models.Subscription | null>>
   checkout: (body: { plan_code: string }) => Promise<AxiosItemResponse<Models.Subscription>>
   autoRenew: (body: { enabled: boolean }) => Promise<AxiosItemResponse<unknown>>

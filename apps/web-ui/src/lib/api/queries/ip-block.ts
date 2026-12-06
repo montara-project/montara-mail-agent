@@ -1,4 +1,4 @@
-import { mutationOptions, queryOptions } from '@tanstack/react-query'
+import { keepPreviousData, mutationOptions, queryOptions } from '@tanstack/react-query'
 
 import { getQueryClient } from '@/lib/providers/react-query'
 
@@ -11,13 +11,14 @@ const IP_BLOCK_QUERY_KEY = 'ip-blocks'
 const invalidate = () => getQueryClient().invalidateQueries({ queryKey: [IP_BLOCK_QUERY_KEY] })
 
 /** The blocks in force, and the automatic rule. Automatic ones appear on their own. */
-const list = () =>
+const list = (search = '') =>
   queryOptions({
-    queryKey: [IP_BLOCK_QUERY_KEY, 'list'],
+    queryKey: [IP_BLOCK_QUERY_KEY, 'list', search],
     queryFn: async () => {
-      const res = await services.ipBlocks.list()
+      const res = await services.ipBlocks.list(search || undefined)
       return res.data
     },
+    placeholderData: keepPreviousData,
     refetchInterval: 30_000,
   })
 
