@@ -13,13 +13,11 @@
 ARG EDITION=cloud
 
 # ---- SPA (apps/web-ui): built once on the builder's platform; the output is plain files.
-FROM --platform=$BUILDPLATFORM node:24-alpine AS web
+FROM --platform=$BUILDPLATFORM oven/bun:1.4.4-alpine AS web
 WORKDIR /repo
-RUN corepack enable
 COPY . .
-# `web-ui...` installs the app and the workspace packages it depends on.
-RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
-    pnpm install --frozen-lockfile --filter web-ui...
+RUN --mount=type=cache,target=/root/.bun/install/cache \
+    bun install --frozen-lockfile --filter @montara-mail/web-ui
 # Vite inlines VITE_* into the bundle at build time: .env is docker-ignored and
 # runtime env vars can't reach the static dist. An empty VITE_API_URL keeps the
 # edition's default server (apps/web-ui/src/config/env.ts): the hosted one for
@@ -30,8 +28,7 @@ ARG EDITION
 ENV VITE_APP_NAME=$VITE_APP_NAME \
     VITE_API_URL=$VITE_API_URL \
     VITE_EDITION=$EDITION
-# `exec` skips the package.json lifecycle: image builds only bundle.
-RUN pnpm --filter web-ui exec vite build && test -f apps/web-ui/dist/index.html
+RUN bun run --filter @montara-mail/web-ui build && test -f apps/web-ui/dist/index.html
 
 # ---- API
 FROM --platform=$BUILDPLATFORM golang:1.27.4-alpine AS build

@@ -1,1 +1,2 @@
-pnpm exec lint-staged
+bun run scripts/check-file-size.ts
+bunx lint-staged
