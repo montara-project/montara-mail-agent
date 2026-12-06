@@ -3,6 +3,12 @@
 All notable changes to this project are documented in this file. Versions follow the git tags (`v*`); Docker images are published to ghcr.io with the same version.
 
 
+## [1.9.0](https://github.com/montara-project/montara-mail-agent/compare/v1.8.0...v1.9.0) (2026-12-06)
+
+### Features
+
+* **auth:** add generic OIDC single sign-on support ([5f75d8e](https://github.com/montara-project/montara-mail-agent/commit/5f75d8e1c356b76fb9b2fa6f815c27d0b5423875))
+
 ## [1.8.0](https://github.com/montara-project/montara-mail-agent/compare/v1.7.0...v1.8.0) (2026-11-11)
 
 ### Features
