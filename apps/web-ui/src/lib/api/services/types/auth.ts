@@ -36,7 +36,7 @@ export type AuthResources = {
    * answers 400 or 404 — the caller turns that into the "not set up" message.
    */
   oauthAuthorize: (
-    provider: 'google' | 'microsoft',
+    provider: 'google' | 'microsoft' | 'oidc',
     redirectTo: string
   ) => Promise<AxiosResponse<OAuthAuthUrl>>
   /** The providers whose OAuth client is configured; public. */

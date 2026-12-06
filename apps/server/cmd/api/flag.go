@@ -97,6 +97,16 @@ func parseFlag(cfg *config.Config) {
 	flag.StringVar(&cfg.Auth.GoogleClientSecret, "google-client-secret", envString("GOOGLE_CLIENT_SECRET", ""), "Google OAuth client secret")
 	flag.StringVar(&cfg.Auth.MicrosoftClientID, "microsoft-client-id", envString("MICROSOFT_CLIENT_ID", ""), "Microsoft OAuth client ID (empty disables Microsoft sign-in)")
 	flag.StringVar(&cfg.Auth.MicrosoftClientSecret, "microsoft-client-secret", envString("MICROSOFT_CLIENT_SECRET", ""), "Microsoft OAuth client secret")
+	// OIDC: generic OpenID Connect single sign-on (Pocket ID, Keycloak, ...).
+	flag.StringVar(&cfg.Auth.OIDC.Issuer, "oidc-issuer", envString("OIDC_ISSUER", ""), "OIDC issuer URL for single sign-on (Pocket ID, Keycloak, …); empty disables it")
+	flag.StringVar(&cfg.Auth.OIDC.ClientID, "oidc-client-id", envString("OIDC_CLIENT_ID", ""), "OIDC client ID")
+	flag.StringVar(&cfg.Auth.OIDC.ClientSecret, "oidc-client-secret", envString("OIDC_CLIENT_SECRET", ""), "OIDC client secret")
+	flag.StringVar(&cfg.Auth.OIDC.ProviderName, "oidc-provider-name", envString("OIDC_PROVIDER_NAME", ""), "OIDC provider name on the login button (default \"Pocket ID\")")
+	flag.StringVar(&cfg.Auth.OIDC.RedirectURL, "oidc-redirect-url", envString("OIDC_REDIRECT_URL", ""), "OIDC callback URL registered at the provider; derived from auth-base-url when empty")
+	flag.BoolVar(&cfg.Auth.OIDC.RequireEmailVerified, "oidc-require-email-verified", envParse("OIDC_REQUIRE_EMAIL_VERIFIED", true, strconv.ParseBool), "Admit only OIDC sign-ins whose email the provider verified")
+	flag.BoolVar(&cfg.Auth.OIDC.DisablePasswordLogin, "oidc-disable-password-login", envParse("OIDC_DISABLE_PASSWORD_LOGIN", false, strconv.ParseBool), "Refuse password sign-in while OIDC is configured (makes SSO the only way in)")
+	flag.BoolVar(&cfg.Auth.OIDC.AutoProvision, "oidc-auto-provision", envParse("OIDC_AUTO_PROVISION", true, strconv.ParseBool), "Create a user for an OIDC sign-in whose verified email matches no user")
+	flag.BoolVar(&cfg.Auth.OIDC.LinkExistingAccounts, "oidc-link-existing-accounts", envParse("OIDC_LINK_EXISTING_ACCOUNTS", true, strconv.ParseBool), "Let an OIDC sign-in attach to an existing user with the same verified email")
 
 	// AI
 	flag.StringVar(&cfg.AI.AnthropicAPIKey, "anthropic-api-key", envString("ANTHROPIC_API_KEY", ""), "Fallback Anthropic API key for organizations without their own LLM provider (empty: none)")
@@ -212,6 +222,34 @@ func validateFlag(cfg *config.Config) {
 	}
 	if (cfg.Auth.MicrosoftClientID == "") != (cfg.Auth.MicrosoftClientSecret == "") {
 		log.Fatal("flags microsoft-client-id and microsoft-client-secret must be provided together")
+	}
+
+	// OIDC: issuer, client id and secret come together. The issuer is a URL
+	// (a path is fine: Keycloak realms have one); its discovery document is
+	// read when the auth instance is built.
+	oidc := &cfg.Auth.OIDC
+	oidcSet := []bool{oidc.Issuer != "", oidc.ClientID != "", oidc.ClientSecret != ""}
+	if oidcSet[0] != oidcSet[1] || oidcSet[1] != oidcSet[2] {
+		log.Fatal("flags oidc-issuer, oidc-client-id and oidc-client-secret must be provided together")
+	}
+	if oidc.Configured() {
+		if u, err := url.Parse(oidc.Issuer); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			log.Fatalf("flag oidc-issuer: %q must be an absolute http(s) URL like https://id.example.com", oidc.Issuer)
+		}
+		oidc.Issuer = strings.TrimSuffix(oidc.Issuer, "/")
+		if oidc.RedirectURL != "" {
+			if u, err := url.Parse(oidc.RedirectURL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+				log.Fatalf("flag oidc-redirect-url: %q must be an absolute http(s) URL", oidc.RedirectURL)
+			}
+		}
+		// Authula attaches a sign-in to the user with the same verified email
+		// and has no switch for it; refusing beats silently linking.
+		if !oidc.LinkExistingAccounts {
+			log.Fatal("flag oidc-link-existing-accounts=false is not supported: Authula always links a verified email to its existing user")
+		}
+	}
+	if oidc.ProviderName == "" {
+		oidc.ProviderName = "Pocket ID"
 	}
 
 	// A half-configured OAuth client would fail at consent time, far from

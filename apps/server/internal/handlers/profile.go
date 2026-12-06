@@ -31,7 +31,11 @@ type security struct {
 	HasGoogle bool `json:"has_google"`
 	// HasMicrosoft is true for a user linked to Microsoft sign-in.
 	HasMicrosoft bool `json:"has_microsoft"`
-	TOTPEnabled  bool `json:"totp_enabled"`
+	// HasOIDC is true for a user linked to generic OIDC single sign-on.
+	HasOIDC bool `json:"has_oidc"`
+	// OIDCName is the configured display name of the OIDC provider.
+	OIDCName    string `json:"oidc_name,omitempty"`
+	TOTPEnabled bool   `json:"totp_enabled"`
 	// SuperUser shows the platform pages (IP blocks) in the web app.
 	SuperUser bool `json:"super_user"`
 }
@@ -56,6 +60,11 @@ func (h *profileHandler) Security(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
+	// Matches oidcProvider in cmd/api.
+	oidc, err := h.app.Auth.CoreServices().AccountService.GetByUserIDAndProvider(c.Context(), uid.String(), "oidc")
+	if err != nil {
+		return err
+	}
 	totp, err := h.app.Repositories.User.TOTPEnabled(c.Context(), uid)
 	if err != nil {
 		return err
@@ -64,7 +73,19 @@ func (h *profileHandler) Security(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	return dtos.OK(c, security{HasPassword: account != nil && account.Password != nil, HasGoogle: google != nil, HasMicrosoft: microsoft != nil, TOTPEnabled: totp, SuperUser: super})
+	oidcName := ""
+	if oidc != nil {
+		oidcName = h.app.Config.Auth.OIDC.ProviderName
+	}
+	return dtos.OK(c, security{
+		HasPassword:  account != nil && account.Password != nil,
+		HasGoogle:    google != nil,
+		HasMicrosoft: microsoft != nil,
+		HasOIDC:      oidc != nil,
+		OIDCName:     oidcName,
+		TOTPEnabled:  totp,
+		SuperUser:    super,
+	})
 }
 
 // Update changes the user's name and avatar.

@@ -90,6 +90,49 @@ type ConfigAuth struct {
 	GoogleClientSecret    string
 	MicrosoftClientID     string
 	MicrosoftClientSecret string
+	OIDC                  ConfigOIDC
+}
+
+// ConfigOIDC configures generic OpenID Connect single sign-on (Pocket ID by
+// default; any OIDC issuer with discovery works). An empty Issuer disables it.
+type ConfigOIDC struct {
+	Issuer       string // issuer URL; endpoints come from its discovery document
+	ClientID     string
+	ClientSecret string
+	ProviderName string // login button label, default "Pocket ID"
+	RedirectURL  string // callback registered at the provider; derived from AUTH_BASE_URL when empty
+	// RequireEmailVerified admits only sign-ins whose email the provider marked verified.
+	RequireEmailVerified bool
+	// DisablePasswordLogin refuses email and password sign-in while OIDC is
+	// configured (makes SSO the only passwordless/provider way in).
+	DisablePasswordLogin bool
+	// LinkExistingAccounts lets an OIDC sign-in attach to an existing user with
+	// the same verified email. Authula always links, so false is refused at boot
+	// rather than silently ignored.
+	LinkExistingAccounts bool
+	// AutoProvision creates a user for an OIDC sign-in whose verified email
+	// matches no existing user. Off, such a sign-in is refused and nothing is created.
+	AutoProvision bool
+
+	// Resolved at boot from the issuer's discovery document (not flags).
+	AuthURL         string
+	TokenURL        string
+	UserInfoURL     string
+	DiscoveryFailed bool
+}
+
+// Configured reports whether OIDC was configured (even if boot discovery failed).
+func (o ConfigOIDC) Configured() bool { return o.Issuer != "" }
+
+// Enabled reports whether OIDC sign-in is active (configured and discovery succeeded).
+func (o ConfigOIDC) Enabled() bool { return o.Issuer != "" && !o.DiscoveryFailed }
+
+// PasswordLogin reports whether email and password sign-in is accepted.
+// It is enabled by default and is turned off only when
+// OIDC_DISABLE_PASSWORD_LOGIN is set while OIDC is configured, even if boot
+// OIDC discovery fails (fail-closed).
+func (c Config) PasswordLogin() bool {
+	return !(c.Auth.OIDC.DisablePasswordLogin && c.Auth.OIDC.Configured())
 }
 
 type ConfigApp struct {

@@ -1,9 +1,11 @@
+import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, useRouter } from '@tanstack/react-router'
 import { Check, Loader2, Mail } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import LoginForm, { type AuthStep } from '@/components/block/auth/login-form'
+import { queries } from '@/lib/api/queries'
 import { redirectIfAuthenticated } from '@/lib/auth/handler'
 import {
   completeOAuthSignIn,
@@ -63,14 +65,19 @@ function leftPitch(step: AuthStep) {
 }
 
 export const Route = createFileRoute('/sign-in/')({
-  // via=google (or microsoft) is the address the provider's callback returns
+  // via=google (or microsoft, oidc) is the address the provider's callback returns
   // the browser to (see oauth-sign-in.ts): the sign-in page then trades the fresh session cookie
   // for a token pair. The API adds totp=1 for a user with two-factor sign-in,
   // who has no session yet: the code step comes first and returns the tokens.
-  validateSearch: (search: Record<string, unknown>): { via?: string; totp?: number } => ({
+  // error=no-access is added when oidcGate refuses a sign-in (auto-provision off
+  // or unverified email).
+  validateSearch: (
+    search: Record<string, unknown>
+  ): { via?: string; totp?: number; error?: string } => ({
     via: typeof search.via === 'string' ? search.via : undefined,
     // The query arrives as a string; compare loosely so ?totp=1 matches.
     totp: search.totp == 1 ? 1 : undefined,
+    error: typeof search.error === 'string' ? search.error : undefined,
   }),
   beforeLoad: () => redirectIfAuthenticated('/dashboard'),
   component: RouteComponent,
@@ -119,10 +126,17 @@ function Stepper({ step }: { step: AuthStep }) {
 }
 
 function RouteComponent() {
-  const { via, totp } = Route.useSearch()
+  const { via, totp, error } = Route.useSearch()
   const provider = isOAuthProvider(via) ? via : undefined
   const needsCode = provider !== undefined && totp === 1
   const router = useRouter()
+  const { data: oauthProviders } = useQuery(queries.auth.oauthProviders())
+  const providerLabel =
+    provider === 'oidc'
+      ? oauthProviders?.oidc_name || OAUTH_PROVIDER_NAMES.oidc
+      : provider
+        ? OAUTH_PROVIDER_NAMES[provider]
+        : ''
   const [exchanging, setExchanging] = useState(false)
   // The card reports its step so the split chrome follows it.
   const [authStep, setAuthStep] = useState<AuthStep>('identify')
@@ -130,6 +144,15 @@ function RouteComponent() {
   const attempted = useRef(false)
 
   useEffect(() => {
+    if (error && !attempted.current) {
+      attempted.current = true
+      toast.error(
+        error === 'no-access'
+          ? 'This account is not allowed to sign in with SSO.'
+          : `${providerLabel || 'SSO'} sign-in didn't finish. Try again.`
+      )
+      return
+    }
     if (!provider || needsCode || attempted.current) return
     attempted.current = true
     setExchanging(true)
@@ -142,12 +165,10 @@ function RouteComponent() {
       .catch(() => {
         // The consent was abandoned, or the callback's session cookie stayed
         // on the API's origin; the cause isn't knowable here.
-        toast.error(
-          `${OAUTH_PROVIDER_NAMES[provider]} sign-in didn't finish. Try again, or log in with your email.`
-        )
+        toast.error(`${providerLabel} sign-in didn't finish. Try again, or log in with your email.`)
       })
       .finally(() => setExchanging(false))
-  }, [provider, needsCode, router])
+  }, [error, provider, providerLabel, needsCode, router])
 
   const pitch = leftPitch(authStep === 'server' ? 'identify' : authStep)
   const view = authStep === 'server' ? 'identify' : authStep
@@ -234,9 +255,7 @@ function RouteComponent() {
         {exchanging ? (
           <div role="status" className="flex flex-col items-center gap-3 text-center">
             <Loader2 className="text-muted-foreground size-6 animate-spin" />
-            <p className="text-muted-foreground text-sm">
-              Finishing {provider ? OAUTH_PROVIDER_NAMES[provider] : ''} sign-in…
-            </p>
+            <p className="text-muted-foreground text-sm">Finishing {providerLabel} sign-in…</p>
           </div>
         ) : (
           <div className="flex w-full flex-col items-center gap-[1.125rem]">

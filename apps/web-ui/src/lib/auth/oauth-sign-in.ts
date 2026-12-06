@@ -3,15 +3,16 @@ import { services } from '../api/services'
 import { storeSignIn } from './email-auth'
 
 /** The sign-in providers the API's /oauth2 routes serve. */
-export type OAuthProvider = 'google' | 'microsoft'
+export type OAuthProvider = 'google' | 'microsoft' | 'oidc'
 
 export const OAUTH_PROVIDER_NAMES: Record<OAuthProvider, string> = {
   google: 'Google',
   microsoft: 'Microsoft',
+  oidc: 'SSO',
 }
 
 export function isOAuthProvider(value: unknown): value is OAuthProvider {
-  return value === 'google' || value === 'microsoft'
+  return value === 'google' || value === 'microsoft' || value === 'oidc'
 }
 
 /**
@@ -29,7 +30,7 @@ function returnAddress(provider: OAuthProvider) {
  * answers 404 (route or plugin off) or 400 (provider off) — both read as the
  * setup message; everything else keeps the API's message.
  */
-export async function startOAuthSignIn(provider: OAuthProvider): Promise<string> {
+export async function startOAuthSignIn(provider: OAuthProvider, label?: string): Promise<string> {
   try {
     const res = await services.auth.oauthAuthorize(provider, returnAddress(provider))
     return res.data.auth_url
@@ -37,7 +38,7 @@ export async function startOAuthSignIn(provider: OAuthProvider): Promise<string>
     const status = (error as { response?: { status?: number } })?.response?.status
     if (status === 400 || status === 404) {
       throw new Error(
-        `Login with ${OAUTH_PROVIDER_NAMES[provider]} hasn't been set up on this server`
+        `Login with ${label || OAUTH_PROVIDER_NAMES[provider]} hasn't been set up on this server`
       )
     }
     throwAxiosError(error)

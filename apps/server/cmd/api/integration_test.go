@@ -105,7 +105,7 @@ func TestIntegration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	auth := newAuth(cfg, mirror, personalOrganization(&repos.Organization, logger), &repos.ActivityLog, passkeys, logger)
+	auth := newAuth(cfg, mirror, personalOrganization(&repos.Organization, logger), &repos.User, &repos.ActivityLog, passkeys, logger)
 	auth.RegisterRoute(fakeOAuthCallback(auth))
 	defer auth.CloseSystems()
 	defer auth.ClosePlugins()

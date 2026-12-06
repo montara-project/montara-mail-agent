@@ -32,6 +32,19 @@ The account's address comes from its user principal name, not the email claim, w
 
 This app can be the same one that connects Outlook mailboxes below, with both redirect URIs and all the permissions added.
 
+## OIDC sign-in (Pocket ID, Keycloak, etc.)
+
+Any OpenID Connect provider with `/.well-known/openid-configuration` discovery works. Set `OIDC_ISSUER`, `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET` (and optionally `OIDC_PROVIDER_NAME` for the button label, defaulting to `Pocket ID`).
+
+```text
+Redirect URI: $AUTH_BASE_URL/api/v1/auth/oauth2/callback/oidc
+```
+
+- Endpoints (`authorization_endpoint`, `token_endpoint`, `userinfo_endpoint`) are resolved from the issuer's discovery document at boot; if discovery fails, the API still boots with OIDC disabled.
+- `OIDC_REQUIRE_EMAIL_VERIFIED=true` (default) refuses sign-ins whose email is not marked verified by the provider.
+- `OIDC_AUTO_PROVISION=true` (default) creates a new account on first sign-in for a verified email (in Community Edition, only the seeded `SUPER_USER` email is allowed). Set to `false` to admit only pre-existing accounts.
+- `OIDC_DISABLE_PASSWORD_LOGIN=true` disables email and password sign-in while OIDC is configured (fail-closed even if boot discovery fails).
+
 ## Connecting mailboxes
 
 Each provider has its own pair of variables; empty turns its OAuth button off, and its app password way in keeps working. iCloud and Lark offer no public IMAP OAuth.

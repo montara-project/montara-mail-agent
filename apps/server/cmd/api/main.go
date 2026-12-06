@@ -76,8 +76,11 @@ func run() error {
 		return fmt.Errorf("passkeys: %w", err)
 	}
 
+	// The OIDC endpoints come from the issuer's discovery document.
+	resolveOIDC(&cfg, logger)
+
 	// Creating the instance runs Authula's own migrations.
-	auth := newAuth(cfg, mirror, personalOrganization(&repos.Organization, logger), &repos.ActivityLog, passkeys, logger)
+	auth := newAuth(cfg, mirror, personalOrganization(&repos.Organization, logger), &repos.User, &repos.ActivityLog, passkeys, logger)
 	defer auth.CloseSystems()
 	defer auth.ClosePlugins()
 
