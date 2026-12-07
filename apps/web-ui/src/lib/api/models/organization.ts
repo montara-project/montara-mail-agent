@@ -1,4 +1,4 @@
-import type { ISO8601DateString } from '@/types/time'
+import type { ISO8601DateString } from '@montara-mail/shared/types/time'
 
 export interface Organization {
   id: string

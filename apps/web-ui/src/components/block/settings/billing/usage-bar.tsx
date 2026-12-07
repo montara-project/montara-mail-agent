@@ -1,4 +1,4 @@
-import { cn } from '@/lib/utils'
+import { cn } from '@montara-mail/shared/lib/utils'
 
 /** The week's AI tokens against the allowance, in the AI accent. Decorative: the numbers sit beside it. */
 export default function UsageBar({

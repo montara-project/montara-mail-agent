@@ -1,3 +1,8 @@
+import { toastProgress } from '@montara-mail/shared/lib/axios-error'
+import { cn } from '@montara-mail/shared/lib/utils'
+import { Avatar, AvatarFallback, AvatarImage } from '@montara-mail/shared/ui/avatar'
+import { Button } from '@montara-mail/shared/ui/button'
+import { Skeleton } from '@montara-mail/shared/ui/skeleton'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Forward, Reply as ReplyIcon, Sparkles } from 'lucide-react'
 import React from 'react'
@@ -5,13 +10,8 @@ import React from 'react'
 import type { Models } from '@/lib/api/models'
 
 import { mailInitials } from '@/components/layout/mail/mail-data'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
-import { toastProgress } from '@/lib/api/axios-error'
 import { recipientProblem } from '@/lib/api/dtos/mail/recipients'
 import { queries } from '@/lib/api/queries'
-import { cn } from '@/lib/utils'
 
 import type { Reply } from './mail-editor'
 

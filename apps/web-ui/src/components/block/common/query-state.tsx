@@ -1,7 +1,6 @@
+import { axiosErrorMessage } from '@montara-mail/shared/lib/axios-error'
+import { Button } from '@montara-mail/shared/ui/button'
 import { RefreshCw } from 'lucide-react'
-
-import { Button } from '@/components/ui/button'
-import { axiosErrorMessage } from '@/lib/api/axios-error'
 
 /**
  * What a list card shows for its query: the loading placeholder, the error

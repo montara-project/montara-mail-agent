@@ -1,10 +1,10 @@
+import { Button } from '@montara-mail/shared/ui/button'
+import { Field, FieldDescription, FieldLabel } from '@montara-mail/shared/ui/field'
+import { Input } from '@montara-mail/shared/ui/input'
 import React from 'react'
 import { toast } from 'sonner'
 
 import SectionCard from '@/components/block/common/section-card'
-import { Button } from '@/components/ui/button'
-import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
 import {
   checkServer,
   DEFAULT_SERVER_URL,

@@ -1,3 +1,8 @@
+import { axiosErrorMessage } from '@montara-mail/shared/lib/axios-error'
+import { clock, monthDay, timeAgo } from '@montara-mail/shared/lib/date'
+import { cn } from '@montara-mail/shared/lib/utils'
+import { Button } from '@montara-mail/shared/ui/button'
+import { Skeleton } from '@montara-mail/shared/ui/skeleton'
 import { useQuery } from '@tanstack/react-query'
 import {
   Bot,
@@ -23,13 +28,8 @@ import type { Models } from '@/lib/api/models'
 import EmptyState from '@/components/block/common/empty-state'
 import { PageNav, PageRange } from '@/components/block/common/page-nav'
 import { SettingsCard } from '@/components/block/common/settings-card'
-import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useHideEmails } from '@/hooks/use-hide-emails'
-import { axiosErrorMessage } from '@/lib/api/axios-error'
 import { ACTIVITY_LOG_PAGE_SIZE, activityLogQueries } from '@/lib/api/queries/activity-log'
-import { clock, monthDay, timeAgo } from '@/lib/date'
-import { cn } from '@/lib/utils'
 
 interface ActivityLogListProps {
   title: string

@@ -1,9 +1,10 @@
+import { throwAxiosError } from '@montara-mail/shared/lib/axios-error'
+
 import { clearActiveOrganization } from '@/hooks/use-active-organization'
 
 import type { SignInData, TokenPairData, TOTPRedirect } from '../api/models/user'
 import type { TOTPVerifyBody } from '../api/services/types/auth'
 
-import { throwAxiosError } from '../api/axios-error'
 import { services } from '../api/services'
 import { clearAuthTokens, setAuthTokens } from './token-storage'
 

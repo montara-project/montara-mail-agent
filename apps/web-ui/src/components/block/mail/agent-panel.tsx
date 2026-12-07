@@ -1,3 +1,14 @@
+import type { PromptCommand } from '@montara-mail/shared/ui/prompt-bar'
+import type { ThinkingRow } from '@montara-mail/shared/ui/thinking-state'
+
+import { axiosErrorMessage } from '@montara-mail/shared/lib/axios-error'
+import { cn } from '@montara-mail/shared/lib/utils'
+import { Badge } from '@montara-mail/shared/ui/badge'
+import { Button } from '@montara-mail/shared/ui/button'
+import PromptBar from '@montara-mail/shared/ui/prompt-bar'
+import { Skeleton } from '@montara-mail/shared/ui/skeleton'
+import StreamingText from '@montara-mail/shared/ui/streaming-text'
+import ThinkingState from '@montara-mail/shared/ui/thinking-state'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import {
@@ -15,8 +26,6 @@ import {
 import React from 'react'
 import { toast } from 'sonner'
 
-import type { PromptCommand } from '@/components/ui/prompt-bar'
-import type { ThinkingRow } from '@/components/ui/thinking-state'
 import type { AgentStreamEvent } from '@/lib/api/agent/stream'
 import type { Models } from '@/lib/api/models'
 
@@ -25,19 +34,11 @@ import Markdown from '@/components/block/common/markdown'
 import { useEnabledSkills } from '@/components/block/mail/skill-menu'
 import NoOrganization from '@/components/block/settings/no-organization'
 import { useMailAccounts } from '@/components/layout/mail/mail-panel'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import PromptBar from '@/components/ui/prompt-bar'
-import { Skeleton } from '@/components/ui/skeleton'
-import StreamingText from '@/components/ui/streaming-text'
-import ThinkingState from '@/components/ui/thinking-state'
 import { useActiveAgentBot } from '@/hooks/use-active-agent-bot'
 import { useHideEmails } from '@/hooks/use-hide-emails'
 import { streamAgentChat } from '@/lib/api/agent/stream'
-import { axiosErrorMessage } from '@/lib/api/axios-error'
 import { queries } from '@/lib/api/queries'
 import { getQueryClient } from '@/lib/providers/react-query'
-import { cn } from '@/lib/utils'
 
 /** The kinds of proposal the agent waits for approval on, in the UI's words. */
 const ACTION_LABELS: Record<Models.AgentActionKind, string> = {

@@ -1,4 +1,4 @@
-import { cn } from '@/lib/utils'
+import { cn } from '@montara-mail/shared/lib/utils'
 
 /** A section's title and description, above its card, with an optional action. */
 export default function SectionHeading({

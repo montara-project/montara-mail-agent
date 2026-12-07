@@ -1,8 +1,8 @@
+import { Button } from '@montara-mail/shared/ui/button'
 import { Link } from '@tanstack/react-router'
 import { ArrowLeft, SearchX } from 'lucide-react'
 
 import EmptyState from '@/components/block/common/empty-state'
-import { Button } from '@/components/ui/button'
 
 /** Full-page 404 for routes that do not exist. */
 export default function NotFoundPage() {

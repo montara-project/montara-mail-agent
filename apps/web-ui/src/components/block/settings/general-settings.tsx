@@ -1,3 +1,18 @@
+import {
+  DEFAULT_TIMEZONE,
+  TIMEZONES,
+  timezoneLabel,
+} from '@montara-mail/shared/constants/timezones'
+import { parseDto } from '@montara-mail/shared/dtos'
+import { useAppForm } from '@montara-mail/shared/hooks'
+import { toastAxiosError } from '@montara-mail/shared/lib/axios-error'
+import { clock, monthDay } from '@montara-mail/shared/lib/date'
+import { Avatar, AvatarFallback, AvatarImage } from '@montara-mail/shared/ui/avatar'
+import { Button } from '@montara-mail/shared/ui/button'
+import { Card, CardContent } from '@montara-mail/shared/ui/card'
+import { Field, FieldDescription, FieldLabel } from '@montara-mail/shared/ui/field'
+import { Input, InputWrapper } from '@montara-mail/shared/ui/input'
+import { Skeleton } from '@montara-mail/shared/ui/skeleton'
 import { useStore } from '@tanstack/react-form'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Check, Link } from 'lucide-react'
@@ -8,20 +23,9 @@ import type { Models } from '@/lib/api/models'
 import SectionHeading from '@/components/block/common/section-heading'
 import { SettingsPage } from '@/components/block/common/settings-card'
 import { mailInitials } from '@/components/layout/mail/mail-data'
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
-import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
-import { Input, InputWrapper } from '@/components/ui/input'
-import { Skeleton } from '@/components/ui/skeleton'
-import { useAppForm } from '@/hooks/form'
 import { useHideEmails } from '@/hooks/use-hide-emails'
-import { toastAxiosError } from '@/lib/api/axios-error'
-import { parseDto } from '@/lib/api/dtos/parse'
 import { UpdateProfileSchema } from '@/lib/api/dtos/settings/profile/schema'
 import { queries } from '@/lib/api/queries'
-import { DEFAULT_TIMEZONE, TIMEZONES, timezoneLabel } from '@/lib/constants/timezones'
-import { clock, monthDay } from '@/lib/date'
 
 // Built once: the labels carry each zone's offset as of page load.
 const TIMEZONE_OPTIONS = TIMEZONES.map((zone) => ({ value: zone, label: timezoneLabel(zone) }))

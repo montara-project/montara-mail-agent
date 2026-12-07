@@ -1,3 +1,7 @@
+import { cn } from '@montara-mail/shared/lib/utils'
+import { Button } from '@montara-mail/shared/ui/button'
+import { Popover, PopoverContent, PopoverTrigger } from '@montara-mail/shared/ui/popover'
+import { Separator } from '@montara-mail/shared/ui/separator'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronsUpDown, Pencil, Plus } from 'lucide-react'
 import React from 'react'
@@ -8,12 +12,8 @@ import {
   AddOrganizationForm,
   EditOrganizationForm,
 } from '@/components/block/settings/organization-form'
-import { Button } from '@/components/ui/button'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { Separator } from '@/components/ui/separator'
 import { setActiveOrganizationId, useActiveOrganization } from '@/hooks/use-active-organization'
 import { queries } from '@/lib/api/queries'
-import { cn } from '@/lib/utils'
 
 /** Picks the active organization; shown at the top of every sidebar panel. */
 export default function OrganizationSwitcher() {

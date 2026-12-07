@@ -1,6 +1,5 @@
+import { requiredString } from '@montara-mail/shared/lib/validation'
 import z from 'zod'
-
-import { requiredString } from '@/lib/validation'
 
 // The limits match the server's AgentSkillBody (apps/server internal/dtos/agent_skill.go).
 const tooLong = (attribute: string, max: number) =>

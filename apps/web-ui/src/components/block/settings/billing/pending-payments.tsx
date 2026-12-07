@@ -1,11 +1,11 @@
+import { clock, monthDay } from '@montara-mail/shared/lib/date'
+import { formatRupiah, formatTokens } from '@montara-mail/shared/lib/string'
+import { Button } from '@montara-mail/shared/ui/button'
 import { useQuery } from '@tanstack/react-query'
 import { Clock3, ExternalLink, Sparkles, Wallet } from 'lucide-react'
 import React from 'react'
 
-import { Button } from '@/components/ui/button'
 import { queries } from '@/lib/api/queries'
-import { clock, monthDay } from '@/lib/date'
-import { formatRupiah, formatTokens } from '@/lib/string'
 
 /** BorderPay's QRIS expires an hour after the checkout is made; past that it can't be paid. */
 const PENDING_FOR_MS = 60 * 60 * 1000

@@ -1,10 +1,10 @@
+import { formatTokens } from '@montara-mail/shared/lib/string'
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, redirect } from '@tanstack/react-router'
 
 import TopupInvoicePage from '@/components/block/settings/billing/topup-invoice-page'
 import { queries } from '@/lib/api/queries'
 import { COMMUNITY } from '@/lib/constants/edition'
-import { formatTokens } from '@/lib/string'
 
 /** The invoice for one AI token top-up, laid out to print as a single page. */
 function InvoicePage() {

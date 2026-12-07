@@ -2,8 +2,8 @@ import type { MCPServerResources } from './types/mcp-server'
 
 import { api } from '../client-fetch'
 
-const organizationPath = (orgId: string) => `/api/v1/organizations/${orgId}/mcp-servers`
-const path = '/api/v1/mcp-servers'
+const organizationPath = (orgId: string) => `/v1/organizations/${orgId}/mcp-servers`
+const path = '/v1/mcp-servers'
 
 const resources = (): MCPServerResources => ({
   list: (orgId) => api.get(organizationPath(orgId)),

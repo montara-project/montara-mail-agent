@@ -1,3 +1,14 @@
+import { Button } from '@montara-mail/shared/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@montara-mail/shared/ui/dropdown-menu'
+import StreamingText from '@montara-mail/shared/ui/streaming-text'
+import ThinkingState from '@montara-mail/shared/ui/thinking-state'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ChevronDown, Reply, Settings2, Wand2, X } from 'lucide-react'
@@ -6,17 +17,6 @@ import type { Models } from '@/lib/api/models'
 
 import Markdown from '@/components/block/common/markdown'
 import { SKILL_ICONS } from '@/components/block/skill/skill-list'
-import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import StreamingText from '@/components/ui/streaming-text'
-import ThinkingState from '@/components/ui/thinking-state'
 import { useActiveOrganization } from '@/hooks/use-active-organization'
 import { queries } from '@/lib/api/queries'
 

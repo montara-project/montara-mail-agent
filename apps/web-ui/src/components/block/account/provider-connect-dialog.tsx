@@ -1,11 +1,8 @@
 import type { Variants } from 'motion/react'
 
-import { useMutation } from '@tanstack/react-query'
-import { ArrowLeft, KeyRound, Loader2 } from 'lucide-react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import React from 'react'
-import { toast } from 'sonner'
-
+import { parseDto } from '@montara-mail/shared/dtos'
+import { useAppForm } from '@montara-mail/shared/hooks'
+import { toastAxiosError } from '@montara-mail/shared/lib/axios-error'
 import {
   AlertDialog,
   AlertDialogContent,
@@ -13,15 +10,18 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
-import { Button } from '@/components/ui/button'
-import { FieldDescription } from '@/components/ui/field'
-import { useAppForm } from '@/hooks/form'
+} from '@montara-mail/shared/ui/alert-dialog'
+import { Button } from '@montara-mail/shared/ui/button'
+import { FieldDescription } from '@montara-mail/shared/ui/field'
+import { useMutation } from '@tanstack/react-query'
+import { ArrowLeft, KeyRound, Loader2 } from 'lucide-react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import React from 'react'
+import { toast } from 'sonner'
+
 import { useActiveOrganization } from '@/hooks/use-active-organization'
 import { useHideEmails } from '@/hooks/use-hide-emails'
-import { toastAxiosError } from '@/lib/api/axios-error'
 import { EmailAccountFormSchema } from '@/lib/api/dtos/account/email-account/schema'
-import { parseDto } from '@/lib/api/dtos/parse'
 import { queries } from '@/lib/api/queries'
 
 import type { Connector } from './connector-list'

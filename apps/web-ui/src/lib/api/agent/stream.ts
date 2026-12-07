@@ -29,7 +29,7 @@ async function refreshedAccessToken(): Promise<string | null> {
   if (!refreshToken) return null
   try {
     const res = await api.post<{ access_token: string; refresh_token: string }>(
-      '/api/v1/auth/token/refresh',
+      '/v1/auth/token/refresh',
       { refresh_token: refreshToken }
     )
     setAuthTokens({ accessToken: res.data.access_token, refreshToken: res.data.refresh_token })
@@ -62,7 +62,7 @@ export async function streamAgentChat(
   signal?: AbortSignal
 ): Promise<void> {
   const open = async (token: string) =>
-    fetch(`${SERVER_URL}/api/v1/agent/chat`, {
+    fetch(`${SERVER_URL}/v1/agent/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify(body),

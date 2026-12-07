@@ -1,3 +1,10 @@
+import { toastAxiosError } from '@montara-mail/shared/lib/axios-error'
+import { timeAgo } from '@montara-mail/shared/lib/date'
+import { cn } from '@montara-mail/shared/lib/utils'
+import { Badge } from '@montara-mail/shared/ui/badge'
+import { Button } from '@montara-mail/shared/ui/button'
+import { Skeleton } from '@montara-mail/shared/ui/skeleton'
+import { Switch } from '@montara-mail/shared/ui/switch'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
@@ -25,15 +32,8 @@ import SectionHeading from '@/components/block/common/section-heading'
 import { SettingsCard, SettingsPage } from '@/components/block/common/settings-card'
 import SimpleAlertDialog from '@/components/block/common/simple-alert-dialog'
 import MCPServerDialog from '@/components/block/mcp/mcp-server-dialog'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Switch } from '@/components/ui/switch'
-import { toastAxiosError } from '@/lib/api/axios-error'
 import { queries } from '@/lib/api/queries'
 import { MCP_ENDPOINT } from '@/lib/constants/mcp'
-import { timeAgo } from '@/lib/date'
-import { cn } from '@/lib/utils'
 
 const KIND_LABELS: Record<Models.MCPServerKind, string> = {
   hosted: 'Hosted',

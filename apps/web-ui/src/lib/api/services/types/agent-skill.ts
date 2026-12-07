@@ -1,4 +1,8 @@
-import type { AxiosDeleteResponse, AxiosItemResponse, AxiosListResponse } from '@/types/api'
+import type {
+  AxiosDeleteResponse,
+  AxiosItemResponse,
+  AxiosListResponse,
+} from '@montara-mail/shared/types/api'
 
 import type { AgentSkillFormDto, BuiltinSkillDto } from '../../dtos/agent-skill/schema'
 import type { Models } from '../../models'

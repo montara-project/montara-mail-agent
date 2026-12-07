@@ -1,7 +1,6 @@
+import { Skeleton } from '@montara-mail/shared/ui/skeleton'
 import { useTheme } from 'next-themes'
 import React from 'react'
-
-import { Skeleton } from '@/components/ui/skeleton'
 
 // No scripts, no forms, nothing loaded but images, styles and fonts; links
 // open in a new tab. allow-same-origin only lets this page read the frame's

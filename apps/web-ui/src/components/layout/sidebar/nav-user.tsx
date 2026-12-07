@@ -1,11 +1,6 @@
-import { useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
-import { BadgeCheck, Bell, ChevronsUpDown, LogOut, RotateCcw } from 'lucide-react'
-import { toast } from 'sonner'
+import type { UserInfo } from '@montara-mail/shared/types/menu'
 
-import type { UserInfo } from '@/types/menu'
-
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Avatar, AvatarFallback, AvatarImage } from '@montara-mail/shared/ui/avatar'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,14 +9,19 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+} from '@montara-mail/shared/ui/dropdown-menu'
 import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
-} from '@/components/ui/sidebar'
-import { Skeleton } from '@/components/ui/skeleton'
+} from '@montara-mail/shared/ui/sidebar'
+import { Skeleton } from '@montara-mail/shared/ui/skeleton'
+import { useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
+import { BadgeCheck, Bell, ChevronsUpDown, LogOut, RotateCcw } from 'lucide-react'
+import { toast } from 'sonner'
+
 import { useHideEmails } from '@/hooks/use-hide-emails'
 import { signOut } from '@/lib/auth/email-auth'
 

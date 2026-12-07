@@ -1,6 +1,6 @@
-import type { Models } from '@/lib/api/models'
+import { clock, monthDay } from '@montara-mail/shared/lib/date'
 
-import { clock, monthDay } from '@/lib/date'
+import type { Models } from '@/lib/api/models'
 
 export function mailInitials(name: string) {
   return name

@@ -1,6 +1,5 @@
+import { requiredString } from '@montara-mail/shared/lib/validation'
 import z from 'zod'
-
-import { requiredString } from '@/lib/validation'
 
 /** How long a manual block lasts, in hours; '0' is until removed. */
 export const IP_BLOCK_DURATIONS = ['1', '24', '168', '720', '0'] as const

@@ -1,8 +1,8 @@
+import { Skeleton } from '@montara-mail/shared/ui/skeleton'
 import { createFileRoute } from '@tanstack/react-router'
 
 import NoOrganization, { OrganizationsError } from '@/components/block/settings/no-organization'
 import SkillList from '@/components/block/skill/skill-list'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useActiveOrganization } from '@/hooks/use-active-organization'
 
 export const Route = createFileRoute('/(app)/settings/skills')({

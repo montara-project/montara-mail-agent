@@ -1,3 +1,28 @@
+import { axiosErrorMessage, toastAxiosError } from '@montara-mail/shared/lib/axios-error'
+import { isPast, timeAgo } from '@montara-mail/shared/lib/date'
+import { cn } from '@montara-mail/shared/lib/utils'
+import { Badge } from '@montara-mail/shared/ui/badge'
+import { Button } from '@montara-mail/shared/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from '@montara-mail/shared/ui/dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@montara-mail/shared/ui/dropdown-menu'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@montara-mail/shared/ui/select'
+import { Skeleton } from '@montara-mail/shared/ui/skeleton'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { Loader2, Move, Plus, RefreshCw, Unlink } from 'lucide-react'
@@ -10,29 +35,9 @@ import ProviderBadge from '@/components/block/common/provider-badge'
 import SimpleAlertDialog from '@/components/block/common/simple-alert-dialog'
 import StatusDot from '@/components/block/common/status-dot'
 import { useSplitInbox } from '@/components/layout/mail/mail-panel'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useActiveOrganization } from '@/hooks/use-active-organization'
 import { useHideEmails } from '@/hooks/use-hide-emails'
-import { axiosErrorMessage, toastAxiosError } from '@/lib/api/axios-error'
 import { queries } from '@/lib/api/queries'
-import { isPast, timeAgo } from '@/lib/date'
-import { cn } from '@/lib/utils'
 
 import {
   ConnectDialog,

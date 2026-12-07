@@ -1,9 +1,9 @@
+import { Badge } from '@montara-mail/shared/ui/badge'
+import { Card } from '@montara-mail/shared/ui/card'
 import { ArrowUpRight, Blocks, Info, Puzzle } from 'lucide-react'
 
 import SectionHeading from '@/components/block/common/section-heading'
 import { SettingsCard, SettingsPage } from '@/components/block/common/settings-card'
-import { Badge } from '@/components/ui/badge'
-import { Card } from '@/components/ui/card'
 
 /** Where a plugin request goes: the marketing site's contact page. */
 const REQUEST_URL = 'https://www.montaramail.web.id/contact'

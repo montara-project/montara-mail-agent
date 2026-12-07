@@ -1,6 +1,5 @@
+import { Tooltip, TooltipContent, TooltipTrigger } from '@montara-mail/shared/ui/tooltip'
 import * as React from 'react'
-
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
 /**
  * A tooltip naming an icon-only control. The child must forward props and a

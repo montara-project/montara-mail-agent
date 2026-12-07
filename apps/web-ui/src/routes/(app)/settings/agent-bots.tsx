@@ -1,8 +1,8 @@
+import { Skeleton } from '@montara-mail/shared/ui/skeleton'
 import { createFileRoute } from '@tanstack/react-router'
 
 import AgentBotList from '@/components/block/agent-bot/agent-bot-list'
 import NoOrganization, { OrganizationsError } from '@/components/block/settings/no-organization'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useActiveOrganization } from '@/hooks/use-active-organization'
 
 export const Route = createFileRoute('/(app)/settings/agent-bots')({

@@ -1,3 +1,15 @@
+import { axiosErrorMessage, toastAxiosError } from '@montara-mail/shared/lib/axios-error'
+import { cn } from '@montara-mail/shared/lib/utils'
+import { Button } from '@montara-mail/shared/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from '@montara-mail/shared/ui/dialog'
+import { Field, FieldDescription, FieldLabel } from '@montara-mail/shared/ui/field'
+import { Input } from '@montara-mail/shared/ui/input'
+import { Textarea } from '@montara-mail/shared/ui/textarea'
 import { useMutation } from '@tanstack/react-query'
 import { Braces, Plug, Plus, Trash2 } from 'lucide-react'
 import React from 'react'
@@ -6,14 +18,7 @@ import { toast } from 'sonner'
 import type { Models } from '@/lib/api/models'
 import type { MCPPair, MCPServerBody } from '@/lib/api/services/types/mcp-server'
 
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
-import { axiosErrorMessage, toastAxiosError } from '@/lib/api/axios-error'
 import { queries } from '@/lib/api/queries'
-import { cn } from '@/lib/utils'
 
 const KINDS: {
   kind: Models.MCPServerKind

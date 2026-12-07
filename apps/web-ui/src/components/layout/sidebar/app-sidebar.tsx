@@ -1,16 +1,6 @@
-import { Link, useLocation } from '@tanstack/react-router'
-import { Mail } from 'lucide-react'
-import { useTheme } from 'next-themes'
-import React from 'react'
+import type { UserInfo } from '@montara-mail/shared/types/menu'
 
-import type { Models } from '@/lib/api/models'
-import type { UserInfo } from '@/types/menu'
-
-import { AnimatedThemeToggler } from '#/components/ui/animated-theme-toggler'
-import MailPanel, { MAIL_FOLDERS, useMailFolder } from '@/components/layout/mail/mail-panel'
-import AccountsPanel from '@/components/layout/platform/accounts-panel'
-import DashboardPanel from '@/components/layout/platform/dashboard-panel'
-import SettingsPanel from '@/components/layout/settings/settings-panel'
+import { AnimatedThemeToggler } from '@montara-mail/shared/ui/animated-theme-toggler'
 import {
   Sidebar,
   SidebarContent,
@@ -23,7 +13,18 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
-} from '@/components/ui/sidebar'
+} from '@montara-mail/shared/ui/sidebar'
+import { Link, useLocation } from '@tanstack/react-router'
+import { Mail } from 'lucide-react'
+import { useTheme } from 'next-themes'
+import React from 'react'
+
+import type { Models } from '@/lib/api/models'
+
+import MailPanel, { MAIL_FOLDERS, useMailFolder } from '@/components/layout/mail/mail-panel'
+import AccountsPanel from '@/components/layout/platform/accounts-panel'
+import DashboardPanel from '@/components/layout/platform/dashboard-panel'
+import SettingsPanel from '@/components/layout/settings/settings-panel'
 import { NAV_ITEMS } from '@/data/sidebar-menu'
 import { COMMUNITY } from '@/lib/constants/edition'
 

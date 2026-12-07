@@ -10,6 +10,8 @@ import {
   strikethroughExtension,
   underlineExtension,
 } from '@lexkit/editor'
+import { cn } from '@montara-mail/shared/lib/utils'
+import { Button } from '@montara-mail/shared/ui/button'
 import { $createParagraphNode, $createTextNode, $getRoot } from 'lexical'
 import {
   Bold,
@@ -28,9 +30,7 @@ import React from 'react'
 import { toast } from 'sonner'
 
 import Hint from '@/components/block/common/hint'
-import { Button } from '@/components/ui/button'
 import { attachmentProblem, formatBytes } from '@/lib/api/dtos/mail/attachments'
-import { cn } from '@/lib/utils'
 
 // Lexical and LexKit are large; the reply and compose views load this module only when opened.
 

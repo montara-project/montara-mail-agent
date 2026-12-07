@@ -1,8 +1,8 @@
+import { Button } from '@montara-mail/shared/ui/button'
 import { Link } from '@tanstack/react-router'
 import { ArrowLeft, RefreshCw, TriangleAlert } from 'lucide-react'
 
 import EmptyState from '@/components/block/common/empty-state'
-import { Button } from '@/components/ui/button'
 
 interface ErrorPageProps {
   error: unknown

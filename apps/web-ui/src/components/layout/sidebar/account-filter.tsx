@@ -1,12 +1,12 @@
+import { cn } from '@montara-mail/shared/lib/utils'
+import { Popover, PopoverContent, PopoverTrigger } from '@montara-mail/shared/ui/popover'
 import { Link } from '@tanstack/react-router'
 import { Check, ChevronDown, Layers } from 'lucide-react'
 import React from 'react'
 
 import { ProviderIcon } from '@/components/block/account/connector-list'
 import { useMailAccount, useMailAccounts } from '@/components/layout/mail/mail-panel'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useHideEmails } from '@/hooks/use-hide-emails'
-import { cn } from '@/lib/utils'
 
 /**
  * The topbar's account filter: all the organization's accounts, or one of

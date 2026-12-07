@@ -1,3 +1,8 @@
+import { parseDto } from '@montara-mail/shared/dtos'
+import { useAppForm } from '@montara-mail/shared/hooks'
+import { toastAxiosError } from '@montara-mail/shared/lib/axios-error'
+import { cn } from '@montara-mail/shared/lib/utils'
+import { FieldDescription } from '@montara-mail/shared/ui/field'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Plus, Server } from 'lucide-react'
 import React from 'react'
@@ -14,18 +19,13 @@ import yahooLogo from '@/assets/connectors/yahoo.svg'
 import zohoLogo from '@/assets/connectors/zoho.svg'
 import { providerColor } from '@/components/block/common/provider-badge'
 import SimpleAlertScrollableDialogForm from '@/components/block/common/simple-alert-scrollable-dialog-form'
-import { FieldDescription } from '@/components/ui/field'
-import { useAppForm } from '@/hooks/form'
 import { useActiveOrganization } from '@/hooks/use-active-organization'
 import { useHideEmails } from '@/hooks/use-hide-emails'
-import { toastAxiosError } from '@/lib/api/axios-error'
 import {
   EmailAccountFormSchema,
   ImapAccountFormSchema,
 } from '@/lib/api/dtos/account/email-account/schema'
-import { parseDto } from '@/lib/api/dtos/parse'
 import { queries } from '@/lib/api/queries'
-import { cn } from '@/lib/utils'
 
 import ProviderConnectDialog from './provider-connect-dialog'
 

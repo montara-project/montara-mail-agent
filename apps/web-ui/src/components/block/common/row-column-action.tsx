@@ -1,15 +1,14 @@
 'use client'
 
-import { Eye, MoreHorizontal, SquarePen, Trash2 } from 'lucide-react'
-
-import { Button } from '@/components/ui/button'
+import { Button } from '@montara-mail/shared/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+} from '@montara-mail/shared/ui/dropdown-menu'
+import { Eye, MoreHorizontal, SquarePen, Trash2 } from 'lucide-react'
 
 interface RowColumnActionProps {
   onShow?: () => void

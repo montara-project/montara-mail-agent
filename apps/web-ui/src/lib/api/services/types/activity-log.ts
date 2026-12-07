@@ -1,6 +1,6 @@
-import type { AxiosListResponse } from '@/types/api'
+import type { PaginateDto } from '@montara-mail/shared/dtos/paginate'
+import type { AxiosListResponse } from '@montara-mail/shared/types/api'
 
-import type { PaginateDto } from '../../dtos/paginate'
 import type { Models } from '../../models'
 
 export type ActivityLogListParams = PaginateDto & { search?: string; sorted?: string }

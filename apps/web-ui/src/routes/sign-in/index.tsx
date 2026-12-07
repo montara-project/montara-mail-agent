@@ -1,3 +1,4 @@
+import { cn } from '@montara-mail/shared/lib/utils'
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, useRouter } from '@tanstack/react-router'
 import { Check, Loader2, Mail } from 'lucide-react'
@@ -13,7 +14,6 @@ import {
   OAUTH_PROVIDER_NAMES,
 } from '@/lib/auth/oauth-sign-in'
 import { COMMUNITY } from '@/lib/constants/edition'
-import { cn } from '@/lib/utils'
 
 const TERMS_URL = 'https://www.montaramail.web.id/terms'
 const PRIVACY_URL = 'https://www.montaramail.web.id/privacy'
@@ -23,7 +23,7 @@ const EDITION_LABEL = COMMUNITY ? 'self-hosted' : 'cloud'
 
 /** The right panel's three steps; step 3 is the signed-in inbox, never a page here. */
 const STEPS = [
-  { n: '1', label: 'Email' },
+  { n: '1', label: 'Sign in' },
   { n: '2', label: 'Verify' },
   { n: '3', label: 'Inbox' },
 ]
@@ -31,8 +31,9 @@ const STEPS = [
 const PROVIDERS = [
   { label: 'Gmail', dot: 'bg-brand-gmail' },
   { label: 'Outlook', dot: 'bg-brand-outlook' },
-  { label: 'Proton', dot: 'bg-brand-proton' },
-  { label: '+2 more', dot: 'bg-ink-faint' },
+  { label: 'Yahoo', dot: 'bg-brand-yahoo' },
+  { label: 'iCloud', dot: 'bg-brand-icloud' },
+  { label: '+ IMAP', dot: 'bg-ink-faint' },
 ]
 
 /** The left panel's story, per card step. Server picking reuses the identify story. */
@@ -42,7 +43,7 @@ function leftPitch(step: AuthStep) {
       eyebrow: 'Sign-in flow',
       kicker: 'step 2 of 3',
       headline: 'Your authenticator app has the code.',
-      sub: 'Enter the rotating code from your authenticator app — or one of your backup codes — to finish signing in.',
+      sub: 'Enter the rotating code from your authenticator app, or one of your backup codes, to finish signing in.',
       providers: [],
       assurance: [
         'Codes rotate every 30 seconds and are never stored',
@@ -55,7 +56,7 @@ function leftPitch(step: AuthStep) {
     eyebrow: 'ONE SIGN IN',
     kicker: 'Gmail, Outlook & IMAP',
     headline: 'Every mailbox lands in the same inbox.',
-    sub: 'Sign in once and Montara keeps Gmail, Outlook and Proton side by side — searchable, tagged, and readable by your agents.',
+    sub: 'Sign in once and Montara keeps Gmail, Outlook, and your IMAP accounts side by side: searchable, tagged, and ready for your drafts.',
     providers: PROVIDERS,
     assurance: [],
     trust: COMMUNITY
@@ -87,41 +88,48 @@ export const Route = createFileRoute('/sign-in/')({
 function Stepper({ step }: { step: AuthStep }) {
   const view = step === 'server' ? 'identify' : step
   return (
-    <div className="flex items-center gap-2">
-      {STEPS.map((item, index) => {
-        const done = view === 'verify' && index === 0
-        const active = (view === 'identify' && index === 0) || (view === 'verify' && index === 1)
-        return (
-          <div
-            key={item.label}
-            className={
-              active
-                ? 'inline-flex items-center gap-1.5 rounded-chip border border-accent-ink/40 bg-accent-tint px-[0.5625rem] py-1'
-                : 'inline-flex items-center gap-1.5 rounded-chip border border-transparent px-[0.5625rem] py-1'
-            }
-          >
-            {done ? (
-              <Check className="size-2 text-success" aria-hidden />
-            ) : active ? (
-              <span className="size-[0.3125rem] rounded-full bg-accent-ink" aria-hidden />
-            ) : (
-              <span className="font-mono text-[0.6875rem] font-semibold text-ink-faint">
-                {item.n}
-              </span>
-            )}
-            <span
+    <nav aria-label="Sign-in progress">
+      <ol className="flex items-center gap-2">
+        {STEPS.map((item, index) => {
+          const done = view === 'verify' && index === 0
+          const active = (view === 'identify' && index === 0) || (view === 'verify' && index === 1)
+          return (
+            <li
+              key={item.label}
+              aria-current={active ? 'step' : undefined}
               className={
                 active
-                  ? 'font-mono text-[0.6875rem] font-bold text-foreground'
-                  : 'font-mono text-[0.6875rem] font-semibold text-ink-3'
+                  ? 'inline-flex items-center gap-1.5 rounded-chip border border-accent-ink/40 bg-accent-tint px-[0.5625rem] py-1'
+                  : 'inline-flex items-center gap-1.5 rounded-chip border border-transparent px-[0.5625rem] py-1'
               }
             >
-              {item.label}
-            </span>
-          </div>
-        )
-      })}
-    </div>
+              {done ? (
+                <Check className="size-2 text-success" aria-hidden />
+              ) : active ? (
+                <span className="size-[0.3125rem] rounded-full bg-accent-ink" aria-hidden />
+              ) : (
+                <span
+                  className="font-mono text-[0.6875rem] font-semibold text-ink-faint"
+                  aria-hidden
+                >
+                  {item.n}
+                </span>
+              )}
+              <span
+                className={
+                  active
+                    ? 'font-mono text-[0.6875rem] font-bold text-foreground'
+                    : 'font-mono text-[0.6875rem] font-semibold text-ink-3'
+                }
+              >
+                {item.label}
+                {done && <span className="sr-only"> (completed)</span>}
+              </span>
+            </li>
+          )
+        })}
+      </ol>
+    </nav>
   )
 }
 
@@ -203,7 +211,9 @@ function RouteComponent() {
               {pitch.kicker}
             </span>
           </div>
-          <h2 className="text-[2.125rem] font-bold leading-[1.15]">{pitch.headline}</h2>
+          <p className="text-[2.125rem] font-bold leading-[1.15] text-foreground">
+            {pitch.headline}
+          </p>
           <p className="text-[0.875rem] leading-[1.6] text-ink-3">{pitch.sub}</p>
           {view === 'verify' ? (
             <div className="mt-2 flex flex-col gap-2.5 border-t border-border pt-[1.125rem]">
@@ -249,16 +259,25 @@ function RouteComponent() {
 
       {/* Right / sign-in: the stepper, the card and the legal lines. */}
       <section className="relative flex min-w-0 flex-1 flex-col items-center justify-center px-4 py-10 sm:px-10 lg:px-[3.75rem]">
-        <span className="absolute top-10 right-10 font-mono text-[0.6875rem] font-semibold text-ink-faint lg:right-[3.75rem]">
-          Jakarta · EN
-        </span>
         {exchanging ? (
           <div role="status" className="flex flex-col items-center gap-3 text-center">
-            <Loader2 className="text-muted-foreground size-6 animate-spin" />
+            <Loader2
+              className="text-muted-foreground size-6 animate-spin motion-reduce:animate-none"
+              aria-hidden
+            />
             <p className="text-muted-foreground text-sm">Finishing {providerLabel} sign-in…</p>
           </div>
         ) : (
           <div className="flex w-full flex-col items-center gap-[1.125rem]">
+            <div className="flex items-center gap-2.5 lg:hidden">
+              <div className="grid size-[1.875rem] place-items-center rounded-[0.5625rem] border border-accent-ink/25 bg-accent-tint">
+                <Mail className="size-[0.9375rem] text-accent-soft" aria-hidden />
+              </div>
+              <span className="text-[0.875rem] font-bold">Montara Mail</span>
+              <span className="font-mono text-[0.6875rem] font-semibold text-ink-faint">
+                · {EDITION_LABEL}
+              </span>
+            </div>
             <Stepper step={authStep} />
             <LoginForm codeFirst={needsCode} onStepChange={setAuthStep} />
             <div className="flex flex-col items-center gap-1 text-center">
@@ -268,23 +287,27 @@ function RouteComponent() {
                   href={TERMS_URL}
                   target="_blank"
                   rel="noreferrer"
-                  className="underline underline-offset-2 hover:text-muted-foreground"
+                  className="rounded-xs underline underline-offset-2 hover:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 >
                   Terms
+                  <span className="sr-only"> (opens in a new tab)</span>
                 </a>{' '}
                 and the{' '}
                 <a
                   href={PRIVACY_URL}
                   target="_blank"
                   rel="noreferrer"
-                  className="underline underline-offset-2 hover:text-muted-foreground"
+                  className="rounded-xs underline underline-offset-2 hover:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 >
                   Privacy Policy
+                  <span className="sr-only"> (opens in a new tab)</span>
                 </a>
                 .
               </p>
               <p className="text-[0.75rem] text-ink-faint">
-                Lost access? Ask your workspace admin to reset the mailbox.
+                {COMMUNITY
+                  ? 'Lost access? Reset your account from the Montara server CLI.'
+                  : 'Lost access? Contact support or your organization admin for help.'}
               </p>
             </div>
           </div>

@@ -1,3 +1,5 @@
+import { axiosErrorMessage } from '@montara-mail/shared/lib/axios-error'
+import { Skeleton } from '@montara-mail/shared/ui/skeleton'
 import { useMutation } from '@tanstack/react-query'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import React from 'react'
@@ -5,9 +7,7 @@ import { toast } from 'sonner'
 
 import MCPServerList from '@/components/block/mcp/mcp-server-list'
 import NoOrganization, { OrganizationsError } from '@/components/block/settings/no-organization'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useActiveOrganization } from '@/hooks/use-active-organization'
-import { axiosErrorMessage } from '@/lib/api/axios-error'
 import { queries } from '@/lib/api/queries'
 
 // A hosted server's sign-in returns the browser here with the code and state

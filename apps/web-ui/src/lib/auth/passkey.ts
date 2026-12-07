@@ -1,4 +1,5 @@
-import { throwAxiosError } from '../api/axios-error'
+import { throwAxiosError } from '@montara-mail/shared/lib/axios-error'
+
 import { services } from '../api/services'
 import { storeSignIn } from './email-auth'
 

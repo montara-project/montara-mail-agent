@@ -1,3 +1,18 @@
+import { cn } from '@montara-mail/shared/lib/utils'
+import { Button } from '@montara-mail/shared/ui/button'
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuBadge,
+  SidebarMenuButton,
+  SidebarMenuItem,
+} from '@montara-mail/shared/ui/sidebar'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import {
@@ -21,25 +36,10 @@ import { ProviderIcon } from '@/components/block/account/connector-list'
 import ComposeSheet from '@/components/block/mail/compose-sheet'
 import TokenUsageCard from '@/components/block/settings/billing/token-usage-card'
 import OrganizationSwitcher from '@/components/layout/organization/organization-switcher'
-import { Button } from '@/components/ui/button'
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarFooter,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
-  SidebarHeader,
-  SidebarMenu,
-  SidebarMenuBadge,
-  SidebarMenuButton,
-  SidebarMenuItem,
-} from '@/components/ui/sidebar'
 import { useActiveOrganization } from '@/hooks/use-active-organization'
 import { useHideEmails } from '@/hooks/use-hide-emails'
 import { queries } from '@/lib/api/queries'
 import { COMMUNITY } from '@/lib/constants/edition'
-import { cn } from '@/lib/utils'
 
 import { IMPORTANCE_LABELS } from './mail-data'
 

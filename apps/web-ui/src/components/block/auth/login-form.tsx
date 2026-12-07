@@ -1,3 +1,11 @@
+import { useAppForm } from '@montara-mail/shared/hooks'
+import { cn } from '@montara-mail/shared/lib/utils'
+import { Button } from '@montara-mail/shared/ui/button'
+import { Checkbox } from '@montara-mail/shared/ui/checkbox'
+import { Field, FieldLabel } from '@montara-mail/shared/ui/field'
+import { Input } from '@montara-mail/shared/ui/input'
+import { OTPCodeInput } from '@montara-mail/shared/ui/input-otp'
+import { Separator } from '@montara-mail/shared/ui/separator'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import {
@@ -11,7 +19,6 @@ import {
   Shield,
   Sparkles,
 } from 'lucide-react'
-import { AnimatePresence, domAnimation, LazyMotion, m, useReducedMotion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { toast } from 'sonner'
@@ -19,18 +26,13 @@ import { toast } from 'sonner'
 import googleLogo from '@/assets/brands/google-gradient.svg'
 import outlookLogo from '@/assets/brands/outlook.svg'
 import { ServerURLForm } from '@/components/block/settings/server-url-form'
-import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
-import { Field, FieldLabel } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
-import { OTPCodeInput } from '@/components/ui/input-otp'
-import { useAppForm } from '@/hooks/form'
 import { SignInSchema } from '@/lib/api/dtos/auth/schema'
 import { queries } from '@/lib/api/queries'
+import { SERVER_URL } from '@/lib/api/server-url'
 import { signInWithEmail, verifyTOTP } from '@/lib/auth/email-auth'
 import { type OAuthProvider, startOAuthSignIn } from '@/lib/auth/oauth-sign-in'
 import { passkeyCancelled, passkeysSupported, signInWithPasskey } from '@/lib/auth/passkey'
-import { cn } from '@/lib/utils'
+import { COMMUNITY } from '@/lib/constants/edition'
 
 /** The provider buttons above the email form, in order. */
 const OAUTH_BUTTONS: { provider: OAuthProvider; label: string; logo: string }[] = [
@@ -112,7 +114,7 @@ function TOTPStep({
         <div className="flex items-center gap-2 rounded-md border border-accent-ink/40 bg-accent-tint px-[0.6875rem] py-[0.5625rem]">
           <Sparkles className="size-3 shrink-0 text-accent-soft" aria-hidden />
           <p className="text-[0.78125rem] text-accent-soft">
-            Paste the code — Montara fills each digit for you.
+            Paste the code, and Montara fills each digit for you.
           </p>
         </div>
       )}
@@ -146,7 +148,7 @@ function TOTPStep({
       </Button>
       <div className="flex items-center gap-2">
         <Checkbox id="totp-trust" checked={trust} onCheckedChange={(v) => setTrust(v === true)} />
-        <label htmlFor="totp-trust" className="text-[0.75rem] text-ink-3">
+        <label htmlFor="totp-trust" className="cursor-pointer py-1 text-[0.75rem] text-ink-3">
           Trust this browser for 30 days
         </label>
       </div>
@@ -167,7 +169,7 @@ function TOTPStep({
 const STEP_DESCRIPTIONS = {
   server: 'Choose your Montara server',
   password:
-    'One inbox for every mailbox you own — sign in with email, Google, Outlook, a passkey, or a two-factor code.',
+    'One inbox for every mailbox you own. Sign in with email, Google, Outlook, a passkey, or a two-factor code.',
 }
 
 /** Which screen the login card shows; picking a server wins over the code step. */
@@ -212,8 +214,6 @@ export default function LoginForm({
       return ''
     }
   })
-  // MotionConfig's reducedMotion leaves height animating, so the duration drops instead.
-  const reduceMotion = useReducedMotion()
   const changeServer = useRef<HTMLButtonElement>(null)
   // Only the providers the server has a client for; none until it answers.
   const {
@@ -314,8 +314,8 @@ export default function LoginForm({
             {/* Only an app code rotates; a backup code works once, whenever. */}
             {!backup && (
               <span className="inline-flex items-center gap-1 rounded-chip bg-warning/10 px-2 py-[0.1875rem]">
-                <Clock3 className="size-2.5 text-warning" aria-hidden />
-                <span className="font-mono text-[0.6875rem] font-semibold text-warning">
+                <Clock3 className="size-2.5 text-warning-ink" aria-hidden />
+                <span className="font-mono text-[0.6875rem] font-semibold text-warning-ink">
                   Rotates every 30 s
                 </span>
               </span>
@@ -332,7 +332,7 @@ export default function LoginForm({
             <button
               type="button"
               onClick={() => setBackup(!backup)}
-              className="cursor-pointer font-semibold text-accent-soft underline-offset-2 hover:underline"
+              className="-my-1 cursor-pointer rounded-xs py-1 font-semibold text-accent-soft underline-offset-2 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
               {backup ? 'Use the app code' : 'Use a backup code'}
             </button>
@@ -364,39 +364,29 @@ export default function LoginForm({
         )}
         {step === 'password' && (
           <>
-            {hasOidc && (
-              <Button
-                type="button"
-                className="h-11 w-full gap-2 rounded-[0.625rem] text-[0.875rem] font-bold"
-                disabled={redirecting !== null || passkeyPending}
-                onClick={() => void signInWith('oidc', oidcName)}
-              >
-                <KeyRound className="size-4" aria-hidden />
-                {redirecting === 'oidc' ? 'Redirecting…' : `Continue with ${oidcName}`}
-              </Button>
-            )}
             {oauthButtons.length > 0 && (
-              <div className="flex flex-row gap-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {oauthButtons.map(({ provider, label, logo }) => (
                   <Button
                     key={provider}
                     type="button"
                     variant="secondary"
-                    className="h-11 w-full gap-2 rounded-[0.625rem] border border-border bg-muted text-[0.84375rem] font-semibold shadow-none"
-                    disabled={redirecting !== null}
+                    className="h-11 w-full gap-2 rounded-control border border-border bg-muted text-[0.84375rem] font-semibold shadow-none"
+                    disabled={redirecting !== null || passkeyPending}
                     onClick={() => void signInWith(provider)}
                   >
-                    <img src={logo} alt="" className="size-4" />
+                    <img src={logo} alt="" width={16} height={16} className="size-4" />
                     {redirecting === provider ? 'Redirecting…' : label}
                   </Button>
                 ))}
               </div>
             )}
+            {oauthButtons.length > 0 && (canPasskey || hasOidc) && <Separator />}
             {canPasskey && (
               <Button
                 type="button"
                 variant="secondary"
-                className="h-11 w-full gap-2 rounded-[0.625rem] border border-border bg-muted text-[0.84375rem] font-semibold shadow-none"
+                className="h-11 w-full gap-2 rounded-control border border-border bg-muted text-[0.84375rem] font-semibold shadow-none"
                 disabled={redirecting !== null || passkeyPending}
                 onClick={() => void signInWithKey()}
               >
@@ -404,12 +394,29 @@ export default function LoginForm({
                 {passkeyPending ? 'Waiting for your passkey…' : 'Sign in with a passkey'}
               </Button>
             )}
+            {hasOidc && (
+              <Button
+                type="button"
+                variant={passwordAvailable ? 'secondary' : 'primary'}
+                className={cn(
+                  'h-11 w-full gap-2 rounded-control',
+                  passwordAvailable
+                    ? 'border border-border bg-muted text-[0.84375rem] font-semibold shadow-none'
+                    : 'text-[0.875rem] font-bold'
+                )}
+                disabled={redirecting !== null || passkeyPending}
+                onClick={() => void signInWith('oidc', oidcName)}
+              >
+                <KeyRound className="size-4" aria-hidden />
+                {redirecting === 'oidc' ? 'Redirecting…' : `Continue with ${oidcName}`}
+              </Button>
+            )}
             {oauthFailed && (
               <p className="text-[0.75rem] text-ink-3">
                 Couldn't load sign-in providers.{' '}
                 <button
                   type="button"
-                  className="font-semibold text-foreground underline underline-offset-2"
+                  className="-my-1 cursor-pointer rounded-xs py-1 font-semibold text-foreground underline underline-offset-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   onClick={() => void refetchOAuth()}
                 >
                   Try again
@@ -459,34 +466,23 @@ export default function LoginForm({
                     />
                   )}
                 />
-                <LazyMotion features={domAnimation}>
-                  <AnimatePresence initial={false}>
-                    {showPassword && (
-                      // The side padding keeps overflow-hidden from clipping the focus rings.
-                      <m.div
-                        className="-mx-1 overflow-hidden px-1"
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: 'auto', opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: reduceMotion ? 0 : 0.25, ease: [0.2, 0, 0, 1] }}
-                      >
-                        <form.AppField
-                          name="password"
-                          children={(field) => (
-                            <field.PasswordField label="Password" autoComplete="current-password" />
-                          )}
-                        />
-                      </m.div>
-                    )}
-                  </AnimatePresence>
-                </LazyMotion>
+                {showPassword && (
+                  <div className="animate-[fade-up_180ms_ease-out] motion-reduce:animate-none">
+                    <form.AppField
+                      name="password"
+                      children={(field) => (
+                        <field.PasswordField label="Password" autoComplete="current-password" />
+                      )}
+                    />
+                  </div>
+                )}
                 <form.AppForm>
                   {/* Reversed so the arrow trails the label, as in the design. */}
                   <form.SubmitButton
                     label={showPassword ? 'Sign in' : 'Continue with email'}
                     icon={showPassword ? undefined : ArrowRight}
                     className={cn(
-                      'h-11 w-full rounded-[0.625rem] px-4 text-[0.875rem] font-bold [&_svg]:size-3.5',
+                      'h-11 w-full rounded-control px-4 text-[0.875rem] font-bold [&_svg]:size-3.5',
                       !showPassword && 'flex-row-reverse'
                     )}
                   />
@@ -505,7 +501,7 @@ export default function LoginForm({
                       form.setFieldValue('email', lastEmail)
                       document.getElementById('email')?.focus()
                     }}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border bg-muted px-2.5 py-1 text-[0.71875rem] font-semibold text-muted-foreground transition-colors hover:text-foreground"
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border bg-muted px-3 py-1.5 text-[0.71875rem] font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                   >
                     <span className={cn('size-1.5 rounded-full', providerDotClass(lastEmail))} />
                     {lastEmail}
@@ -537,11 +533,24 @@ export default function LoginForm({
           </p>
         </div>
       ) : (
-        <div className="flex items-center gap-2 border-t border-border bg-secondary/50 px-[1.625rem] py-3">
-          <Lock className="size-[0.6875rem] shrink-0 text-ink-faint" aria-hidden />
-          <p className="font-mono text-[0.6875rem] text-ink-faint">
-            Sent only to your server — encrypted in transit.
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-secondary/50 px-[1.625rem] py-3">
+          <div className="flex items-center gap-2">
+            <Lock className="size-[0.6875rem] shrink-0 text-ink-faint" aria-hidden />
+            <p className="font-mono text-[0.6875rem] text-ink-faint">
+              Sent only to your server, encrypted in transit.
+            </p>
+          </div>
+          {COMMUNITY && step !== 'server' && (
+            <button
+              ref={changeServer}
+              type="button"
+              onClick={() => setPickServer(true)}
+              className="-my-1 cursor-pointer rounded-xs py-1 font-mono text-[0.6875rem] font-semibold text-foreground underline underline-offset-2 hover:text-accent-soft focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              title={`Current server: ${SERVER_URL}`}
+            >
+              Change server
+            </button>
+          )}
         </div>
       )}
     </div>

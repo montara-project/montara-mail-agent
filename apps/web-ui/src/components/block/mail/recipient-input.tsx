@@ -1,10 +1,10 @@
+import { cn } from '@montara-mail/shared/lib/utils'
+import { Avatar, AvatarFallback } from '@montara-mail/shared/ui/avatar'
 import { X } from 'lucide-react'
 import React from 'react'
 
 import { mailInitials } from '@/components/layout/mail/mail-data'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { allEmails, parseRecipients } from '@/lib/api/dtos/mail/recipients'
-import { cn } from '@/lib/utils'
 
 type RecipientInputProps = {
   label: string

@@ -1,8 +1,5 @@
-import { useQuery } from '@tanstack/react-query'
-import { Link, useLocation } from '@tanstack/react-router'
-import React from 'react'
-
-import MailSearchBar from '@/components/layout/mail/mail-search'
+import { capitalizeFirstLetter } from '@montara-mail/shared/lib/string'
+import { cn } from '@montara-mail/shared/lib/utils'
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -10,12 +7,15 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from '@/components/ui/breadcrumb'
-import { Separator } from '@/components/ui/separator'
-import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
+} from '@montara-mail/shared/ui/breadcrumb'
+import { Separator } from '@montara-mail/shared/ui/separator'
+import { SidebarInset, SidebarProvider, SidebarTrigger } from '@montara-mail/shared/ui/sidebar'
+import { useQuery } from '@tanstack/react-query'
+import { Link, useLocation } from '@tanstack/react-router'
+import React from 'react'
+
+import MailSearchBar from '@/components/layout/mail/mail-search'
 import { queries } from '@/lib/api/queries'
-import { capitalizeFirstLetter } from '@/lib/string'
-import { cn } from '@/lib/utils'
 
 import AccountFilter from './account-filter'
 import AppSidebar, { hasSidebarPanel } from './app-sidebar'

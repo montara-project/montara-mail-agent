@@ -1,5 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query'
 
+import { Toaster } from '@montara-mail/shared/ui/sonner'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 import { ReactQueryDevtoolsPanel } from '@tanstack/react-query-devtools'
 import {
@@ -12,7 +13,6 @@ import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 
 import ErrorPage from '@/components/block/common/error-page'
 import NotFoundPage from '@/components/block/common/not-found-page'
-import { Toaster } from '@/components/ui/sonner'
 import ThemeProvider from '@/lib/providers/themes'
 
 /**

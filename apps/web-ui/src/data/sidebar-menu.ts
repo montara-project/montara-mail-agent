@@ -1,6 +1,6 @@
-import { Inbox, LayoutDashboard, Settings, UserRound } from 'lucide-react'
+import type { NavItem } from '@montara-mail/shared/types/menu'
 
-import type { NavItem } from '@/types/menu'
+import { Inbox, LayoutDashboard, Settings, UserRound } from 'lucide-react'
 
 // ponytail: GET /me carries no app role yet, so everyone gets the same menu.
 export const NAV_ITEMS: NavItem[] = [

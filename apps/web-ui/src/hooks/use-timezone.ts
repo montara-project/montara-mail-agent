@@ -1,7 +1,7 @@
+import { DEFAULT_TIMEZONE } from '@montara-mail/shared/constants/timezones'
 import { useQuery } from '@tanstack/react-query'
 
 import { queries } from '@/lib/api/queries'
-import { DEFAULT_TIMEZONE } from '@/lib/constants/timezones'
 
 /** The signed-in user's timezone (My Profile), UTC until they pick one. */
 export function useTimezone() {

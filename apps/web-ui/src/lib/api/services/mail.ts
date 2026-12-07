@@ -3,7 +3,7 @@ import type { MailResources } from './types/mail'
 import { api } from '../client-fetch'
 import { withAttachments } from '../dtos/mail/attachments'
 
-const path = '/api/v1/mails'
+const path = '/v1/mails'
 
 const resources = (): MailResources => ({
   get: (id) => api.get(`${path}/${id}`),

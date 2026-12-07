@@ -1,4 +1,4 @@
-import type { ISO8601DateString } from '@/types/time'
+import type { ISO8601DateString } from '@montara-mail/shared/types/time'
 
 import type { MailFolder } from './mail'
 

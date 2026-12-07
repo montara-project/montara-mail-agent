@@ -1,8 +1,7 @@
+import { useDebounce } from '@montara-mail/shared/hooks/use-debounce'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Search } from 'lucide-react'
 import React from 'react'
-
-import { useDebounce } from '@/hooks/use-debounce'
 
 // The search shortcut as this platform writes it; Ctrl K works everywhere but a Mac.
 export const SEARCH_KEYS =

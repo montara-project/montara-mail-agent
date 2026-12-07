@@ -1,7 +1,7 @@
 import type { LucideIcon } from 'lucide-react'
 
-import { Card } from '@/components/ui/card'
-import { cn } from '@/lib/utils'
+import { cn } from '@montara-mail/shared/lib/utils'
+import { Card } from '@montara-mail/shared/ui/card'
 
 /** The centered column of a Control Center, Dashboard or Account page. */
 export function SettingsPage({ children }: { children: React.ReactNode }) {

@@ -1,0 +1,96 @@
+# Montara Mail — standalone 2-subdomain deployment
+#
+# Reverse proxy (Traefik / Caddy / nginx) fronts the two containers:
+#   api.montaramail.web.id  -> montara-mail-api:8080
+#   app.montaramail.web.id  -> montara-mail-web:3000
+#
+# Required env (see .env.deploy.example): APP_SECRET, POSTGRES_PASSWORD,
+# SUPER_USER, AUTH_BASE_URL. The SPA API origin is baked in at build time via
+# VITE_API_URL; the SPA origin must appear in CORS_ALLOWED_ORIGINS.
+
+services:
+  montara-mail-postgres:
+    image: postgres:18-alpine
+    container_name: montara-mail-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-montara_mail_agent}
+    volumes:
+      - montara-mail-postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  montara-mail-api:
+    build:
+      context: ./apps/api
+      dockerfile: deploy/Dockerfile
+      args:
+        EDITION: ${EDITION:-cloud}
+    container_name: montara-mail-api
+    restart: unless-stopped
+    depends_on:
+      montara-mail-postgres:
+        condition: service_healthy
+    environment:
+      ENV: production
+      PORT: '8080'
+      APP_NAME: ${APP_NAME:-montara-mail-agent}
+      APP_SECRET: ${APP_SECRET:?set APP_SECRET to at least 32 characters}
+      DB_DSN: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@montara-mail-postgres:5432/${POSTGRES_DB:-montara_mail_agent}?sslmode=disable
+      MIGRATE_ON_BOOT: 'true'
+      SEED_ON_BOOT: ${SEED_ON_BOOT:-true}
+      SUPER_USER: ${SUPER_USER:?set SUPER_USER, e.g. admin@example.com:a-12-char-min-password}
+      AUTH_BASE_URL: ${AUTH_BASE_URL:-https://api.montaramail.web.id}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-https://app.montaramail.web.id}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.0/8}
+      FROM_ADDRESS: ${FROM_ADDRESS:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID:-}
+      MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET:-}
+      OIDC_ISSUER: ${OIDC_ISSUER:-}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+      OIDC_PROVIDER_NAME: ${OIDC_PROVIDER_NAME:-}
+      OIDC_REDIRECT_URL: ${OIDC_REDIRECT_URL:-}
+      OIDC_DISABLE_PASSWORD_LOGIN: ${OIDC_DISABLE_PASSWORD_LOGIN:-false}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OAUTH_GOOGLE_CLIENT_ID: ${OAUTH_GOOGLE_CLIENT_ID:-}
+      OAUTH_GOOGLE_CLIENT_SECRET: ${OAUTH_GOOGLE_CLIENT_SECRET:-}
+      OAUTH_MICROSOFT_CLIENT_ID: ${OAUTH_MICROSOFT_CLIENT_ID:-}
+      OAUTH_MICROSOFT_CLIENT_SECRET: ${OAUTH_MICROSOFT_CLIENT_SECRET:-}
+      OAUTH_YAHOO_CLIENT_ID: ${OAUTH_YAHOO_CLIENT_ID:-}
+      OAUTH_YAHOO_CLIENT_SECRET: ${OAUTH_YAHOO_CLIENT_SECRET:-}
+      OAUTH_ZOHO_CLIENT_ID: ${OAUTH_ZOHO_CLIENT_ID:-}
+      OAUTH_ZOHO_CLIENT_SECRET: ${OAUTH_ZOHO_CLIENT_SECRET:-}
+      BORDERPAY_API_KEY: ${BORDERPAY_API_KEY:-}
+      BORDERPAY_WEBHOOK_TOKEN: ${BORDERPAY_WEBHOOK_TOKEN:-}
+      BORDERPAY_BASE_URL: ${BORDERPAY_BASE_URL:-}
+      BORDERPAY_RETURN_URL: ${BORDERPAY_RETURN_URL:-https://app.montaramail.web.id/settings/billing}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+    expose:
+      - '8080'
+
+  montara-mail-web:
+    build:
+      context: .
+      dockerfile: apps/web-ui/deploy/Dockerfile
+      args:
+        EDITION: ${EDITION:-cloud}
+        VITE_API_URL: ${VITE_API_URL:-https://api.montaramail.web.id}
+        VITE_APP_NAME: ${VITE_APP_NAME:-Montara Mail}
+    container_name: montara-mail-web
+    restart: unless-stopped
+    depends_on:
+      - montara-mail-api
+    expose:
+      - '3000'
+
+volumes:
+  montara-mail-postgres-data:

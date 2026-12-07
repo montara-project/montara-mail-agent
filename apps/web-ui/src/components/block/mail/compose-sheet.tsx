@@ -1,3 +1,15 @@
+import { toastProgress } from '@montara-mail/shared/lib/axios-error'
+import { Button } from '@montara-mail/shared/ui/button'
+import { Input } from '@montara-mail/shared/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@montara-mail/shared/ui/select'
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@montara-mail/shared/ui/sheet'
+import { Skeleton } from '@montara-mail/shared/ui/skeleton'
 import { useMutation } from '@tanstack/react-query'
 import { Minus, X } from 'lucide-react'
 import React from 'react'
@@ -5,19 +17,7 @@ import React from 'react'
 import type { Models } from '@/lib/api/models'
 
 import Hint from '@/components/block/common/hint'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useHideEmails } from '@/hooks/use-hide-emails'
-import { toastProgress } from '@/lib/api/axios-error'
 import { parseRecipients, recipientProblem } from '@/lib/api/dtos/mail/recipients'
 import { queries } from '@/lib/api/queries'
 

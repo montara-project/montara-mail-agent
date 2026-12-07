@@ -1,15 +1,14 @@
-import type { AxiosResponse } from 'axios'
-
+import type { PaginateDto } from '@montara-mail/shared/dtos/paginate'
 import type {
   ApiListResponse,
   AxiosDeleteResponse,
   AxiosItemResponse,
   AxiosListResponse,
   Metadata,
-} from '@/types/api'
+} from '@montara-mail/shared/types/api'
+import type { AxiosResponse } from 'axios'
 
 import type { OrganizationFormDto } from '../../dtos/organization/schema'
-import type { PaginateDto } from '../../dtos/paginate'
 import type { Models } from '../../models'
 import type { MailListParams } from './email-account'
 

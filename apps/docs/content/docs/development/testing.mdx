@@ -10,12 +10,12 @@ pnpm lint                                   # oxlint
 pnpm format:check                           # oxfmt
 pnpm --filter @montara-mail/web-ui exec tsc --noEmit
 pnpm --filter @montara-mail/docs typecheck
-cd apps/server && go test ./...
+cd apps/api && go test ./...
 ```
 
 ## The integration test
 
-`apps/server/cmd/api` boots the whole API against a real PostgreSQL 18: migrations up and down, the seeders, sign-up and sign-in, tokens, roles, mail flows with a seeded mailbox, the agent, MCP servers, `/mcp` and API keys, the activity log and the rate limit behind a proxy. It is skipped unless `TEST_DB_DSN` points at a database it may wipe:
+`apps/api/cmd/api` boots the whole API against a real PostgreSQL 18: migrations up and down, the seeders, sign-up and sign-in, tokens, roles, mail flows with a seeded mailbox, the agent, MCP servers, `/mcp` and API keys, the activity log and the rate limit behind a proxy. It is skipped unless `TEST_DB_DSN` points at a database it may wipe:
 
 ```sh
 docker run -d --rm --name montara-test-pg -e POSTGRES_PASSWORD=postgres \

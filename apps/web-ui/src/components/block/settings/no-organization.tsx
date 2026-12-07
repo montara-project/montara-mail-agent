@@ -1,3 +1,4 @@
+import { Button } from '@montara-mail/shared/ui/button'
 import { useQueryClient } from '@tanstack/react-query'
 import { Plus, RotateCw } from 'lucide-react'
 import React from 'react'
@@ -5,7 +6,6 @@ import React from 'react'
 import EmptyState from '@/components/block/common/empty-state'
 import SectionCard from '@/components/block/common/section-card'
 import { AddOrganizationForm } from '@/components/block/settings/organization-form'
-import { Button } from '@/components/ui/button'
 import { setActiveOrganizationId } from '@/hooks/use-active-organization'
 
 /** What a page scoped to an organization shows without one, with a way to add it. */

@@ -1,13 +1,13 @@
+import { clock } from '@montara-mail/shared/lib/date'
+import { formatTokens } from '@montara-mail/shared/lib/string'
+import { cn } from '@montara-mail/shared/lib/utils'
+import { Card } from '@montara-mail/shared/ui/card'
+import { Skeleton } from '@montara-mail/shared/ui/skeleton'
 import { useQuery } from '@tanstack/react-query'
 import { Gauge, RotateCcw } from 'lucide-react'
 
 import QueryState from '@/components/block/common/query-state'
-import { Card } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
 import { queries } from '@/lib/api/queries'
-import { clock } from '@/lib/date'
-import { formatTokens } from '@/lib/string'
-import { cn } from '@/lib/utils'
 
 /**
  * When the allowance resets: the server's week starts Monday 00:00 UTC, shown

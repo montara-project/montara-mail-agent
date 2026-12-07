@@ -1,7 +1,6 @@
+import { cn } from '@montara-mail/shared/lib/utils'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import React from 'react'
-
-import { cn } from '@/lib/utils'
 
 /** How many page numbers show at once. */
 const PAGE_WINDOW = 5

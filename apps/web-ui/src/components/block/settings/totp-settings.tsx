@@ -1,3 +1,9 @@
+import { axiosErrorMessage, toastAxiosError } from '@montara-mail/shared/lib/axios-error'
+import { cn } from '@montara-mail/shared/lib/utils'
+import { Button } from '@montara-mail/shared/ui/button'
+import { Field, FieldLabel } from '@montara-mail/shared/ui/field'
+import { OTPCodeInput } from '@montara-mail/shared/ui/input-otp'
+import { Skeleton } from '@montara-mail/shared/ui/skeleton'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Copy, Download, KeyRound, ShieldCheck } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
@@ -14,17 +20,11 @@ import {
   ConfirmPasswordField,
   useConfirmIdentityError,
 } from '@/components/block/settings/confirm-identity'
-import { Button } from '@/components/ui/button'
-import { Field, FieldLabel } from '@/components/ui/field'
-import { OTPCodeInput } from '@/components/ui/input-otp'
-import { Skeleton } from '@/components/ui/skeleton'
-import { axiosErrorMessage, toastAxiosError } from '@/lib/api/axios-error'
 import { queries } from '@/lib/api/queries'
 import { SECURITY_QUERY_KEY } from '@/lib/api/queries/profile'
 import { services } from '@/lib/api/services'
 import { verifyTOTP } from '@/lib/auth/email-auth'
 import { getQueryClient } from '@/lib/providers/react-query'
-import { cn } from '@/lib/utils'
 
 const STATE = 'gap-[0.4375rem] text-[0.84375rem] font-semibold'
 const ACTION =

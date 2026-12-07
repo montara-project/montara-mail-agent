@@ -1,5 +1,3 @@
-import { Direction } from 'radix-ui'
-
 import {
   AlertDialog,
   AlertDialogAction,
@@ -9,7 +7,8 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+} from '@montara-mail/shared/ui/alert-dialog'
+import { Direction } from 'radix-ui'
 
 interface SimpleAlertDialogProps {
   title: string

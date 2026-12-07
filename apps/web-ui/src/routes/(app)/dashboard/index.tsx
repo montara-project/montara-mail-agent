@@ -1,3 +1,9 @@
+import { toastAxiosError } from '@montara-mail/shared/lib/axios-error'
+import { shortDay } from '@montara-mail/shared/lib/date'
+import { cn } from '@montara-mail/shared/lib/utils'
+import { Button } from '@montara-mail/shared/ui/button'
+import { Input, InputWrapper } from '@montara-mail/shared/ui/input'
+import { Skeleton } from '@montara-mail/shared/ui/skeleton'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import {
@@ -26,15 +32,9 @@ import ComposeSheet from '@/components/block/mail/compose-sheet'
 import { senderName } from '@/components/layout/mail/mail-data'
 import { useMailAccounts, useSplitInbox } from '@/components/layout/mail/mail-panel'
 import { SEARCH_KEYS } from '@/components/layout/mail/mail-search'
-import { Button } from '@/components/ui/button'
-import { Input, InputWrapper } from '@/components/ui/input'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useActiveOrganization } from '@/hooks/use-active-organization'
 import { useHideEmails } from '@/hooks/use-hide-emails'
-import { toastAxiosError } from '@/lib/api/axios-error'
 import { queries } from '@/lib/api/queries'
-import { shortDay } from '@/lib/date'
-import { cn } from '@/lib/utils'
 
 /** Rows shown per card; the cards link to Mail for the rest. */
 const RECENT_LIMIT = 6

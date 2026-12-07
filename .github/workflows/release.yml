@@ -5,10 +5,11 @@
 #   - a semver tag (v1.2.3) publishes v1.2.3, v1.2 and latest
 #   - a manual run publishes the short commit SHA, plus any tag you pass in
 #
-# Images, named <product>/<edition>, both the Go API serving the web app
-# (apps/server + apps/web-ui):
-#   ghcr.io/<owner>/montara-mail-agent/cloud      Cloud Edition: open sign-up
-#   ghcr.io/<owner>/montara-mail-agent/community  Community Edition: one self-hosted user, no sign-up
+# Images, named <product>/<edition>/<service>, split into standalone API and SPA:
+#   ghcr.io/<owner>/montara-mail-agent/cloud/api      Cloud Edition Go API (apps/api/deploy/Dockerfile)
+#   ghcr.io/<owner>/montara-mail-agent/cloud/web      Cloud Edition nginx SPA (apps/web-ui/deploy/Dockerfile)
+#   ghcr.io/<owner>/montara-mail-agent/community/api  Community Edition Go API (apps/api/deploy/Dockerfile)
+#   ghcr.io/<owner>/montara-mail-agent/community/web  Community Edition nginx SPA (apps/web-ui/deploy/Dockerfile)
 #
 # Sites:
 #   apps/main-web  montaramail.web.id       vinext Worker (apps/main-web/cloudflare.config.ts)
@@ -38,7 +39,7 @@ env:
 
 jobs:
   release-images:
-    name: Release ${{ matrix.edition }}
+    name: Release ${{ matrix.edition }}/${{ matrix.service }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -47,7 +48,23 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        edition: [cloud, community]
+        include:
+          - edition: cloud
+            service: api
+            context: apps/api
+            file: apps/api/deploy/Dockerfile
+          - edition: cloud
+            service: web
+            context: .
+            file: apps/web-ui/deploy/Dockerfile
+          - edition: community
+            service: api
+            context: apps/api
+            file: apps/api/deploy/Dockerfile
+          - edition: community
+            service: web
+            context: .
+            file: apps/web-ui/deploy/Dockerfile
 
     steps:
       - name: Checkout
@@ -67,7 +84,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@v6
         with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_OWNER }}/montara-mail-agent/${{ matrix.edition }}
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_OWNER }}/montara-mail-agent/${{ matrix.edition }}/${{ matrix.service }}
           tags: |
             type=semver,pattern={{raw}}
             type=semver,pattern=v{{major}}.{{minor}}
@@ -75,28 +92,23 @@ jobs:
             type=raw,value=${{ inputs.tag }},enable=${{ inputs.tag != '' }}
             type=sha,format=short,prefix=sha-
 
-      # The image installs from the workspace lockfile, so it builds from the root.
       - name: Build and push
         uses: docker/build-push-action@v7
         with:
-          context: .
-          file: apps/server/Dockerfile
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
           platforms: ${{ env.PLATFORMS }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          # Vite bakes the VITE_* values into the web app inside the image and
-          # EDITION goes into both it and the Go binary. An empty VITE_API_URL
-          # keeps the edition's default server (apps/web-ui/src/config/env.ts);
-          # the repo Variable only points the Cloud image at another API, as
-          # the Community image always talks to itself.
+          # API reads EDITION; web reads EDITION, VITE_APP_NAME, and VITE_API_URL.
           build-args: |
-            VITE_APP_NAME=${{ vars.VITE_APP_NAME || 'Montara Mail' }}
-            VITE_API_URL=${{ matrix.edition == 'cloud' && vars.VITE_API_URL || '' }}
             EDITION=${{ matrix.edition }}
+            VITE_APP_NAME=${{ vars.VITE_APP_NAME || 'Montara Mail' }}
+            VITE_API_URL=${{ matrix.edition == 'cloud' && (vars.VITE_API_URL || 'https://api.montaramail.web.id') || vars.COMMUNITY_VITE_API_URL || '' }}
           push: true
           # One cache scope per image, or the builds evict each other.
-          cache-from: type=gha,scope=${{ matrix.edition }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.edition }}
+          cache-from: type=gha,scope=${{ matrix.edition }}-${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.edition }}-${{ matrix.service }}
 
   # Deploys the marketing site on every release run (tag push or manual
   # dispatch); the workflow itself never triggers on branch pushes.

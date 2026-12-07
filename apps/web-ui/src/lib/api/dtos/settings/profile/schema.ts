@@ -1,6 +1,5 @@
+import { requiredString } from '@montara-mail/shared/lib/validation'
 import z from 'zod'
-
-import { requiredString } from '@/lib/validation'
 
 // The same bounds as the server and Authula's sign-up.
 const MIN_PASSWORD = 8

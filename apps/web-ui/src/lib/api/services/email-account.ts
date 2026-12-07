@@ -4,8 +4,8 @@ import { api } from '../client-fetch'
 import { withAttachments } from '../dtos/mail/attachments'
 
 const organizationPath = (organizationId: string) =>
-  `/api/v1/organizations/${organizationId}/email-accounts`
-const path = '/api/v1/email-accounts'
+  `/v1/organizations/${organizationId}/email-accounts`
+const path = '/v1/email-accounts'
 
 const resources = (): EmailAccountResources => ({
   list: (organizationId) => api.get(organizationPath(organizationId)),

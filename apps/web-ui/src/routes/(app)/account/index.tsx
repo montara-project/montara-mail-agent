@@ -1,3 +1,4 @@
+import { axiosErrorMessage } from '@montara-mail/shared/lib/axios-error'
 import { useMutation } from '@tanstack/react-query'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import React from 'react'
@@ -7,7 +8,6 @@ import ConnectorList from '@/components/block/account/connector-list'
 import MailAccountList from '@/components/block/account/mail-account-list'
 import { SettingsPage } from '@/components/block/common/settings-card'
 import { maskEmails, useHideEmails } from '@/hooks/use-hide-emails'
-import { axiosErrorMessage } from '@/lib/api/axios-error'
 import { queries } from '@/lib/api/queries'
 
 // The OAuth callback returns the browser here with the provider's code and

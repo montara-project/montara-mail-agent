@@ -1,8 +1,7 @@
 import type { Components } from 'react-markdown'
 
+import { cn } from '@montara-mail/shared/lib/utils'
 import React from 'react'
-
-import { cn } from '@/lib/utils'
 
 // The parser is ~100 kB and only AI answers need it, so it loads on the first one.
 const ReactMarkdown = React.lazy(() => import('react-markdown'))

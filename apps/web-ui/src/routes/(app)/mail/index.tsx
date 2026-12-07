@@ -1,3 +1,6 @@
+import { toastProgress } from '@montara-mail/shared/lib/axios-error'
+import { cn } from '@montara-mail/shared/lib/utils'
+import { Button } from '@montara-mail/shared/ui/button'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { MailOpen, Sparkles } from 'lucide-react'
@@ -18,11 +21,8 @@ import {
   useSplitInbox,
 } from '@/components/layout/mail/mail-panel'
 import { SEARCH_KEYS } from '@/components/layout/mail/mail-search'
-import { Button } from '@/components/ui/button'
 import { useActiveOrganization } from '@/hooks/use-active-organization'
-import { toastProgress } from '@/lib/api/axios-error'
 import { queries } from '@/lib/api/queries'
-import { cn } from '@/lib/utils'
 
 type MailSearch = {
   account?: string

@@ -1,4 +1,4 @@
-import { AUTH_STORAGE_KEYS } from '../constants/auth'
+import { AUTH_STORAGE_KEYS } from '@montara-mail/shared/constants/auth'
 
 /**
  * Tokens live in non-HttpOnly cookies on purpose: the UI talks to an API that

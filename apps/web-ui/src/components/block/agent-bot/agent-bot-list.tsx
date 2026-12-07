@@ -1,3 +1,7 @@
+import { toastAxiosError } from '@montara-mail/shared/lib/axios-error'
+import { Badge } from '@montara-mail/shared/ui/badge'
+import { Button } from '@montara-mail/shared/ui/button'
+import { Skeleton } from '@montara-mail/shared/ui/skeleton'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import {
   ArrowUpRight,
@@ -18,10 +22,6 @@ import { AddAgentBotForm, EditAgentBotForm } from '@/components/block/agent-bot/
 import SectionHeading from '@/components/block/common/section-heading'
 import { SettingsCard, SettingsPage } from '@/components/block/common/settings-card'
 import SimpleAlertDialog from '@/components/block/common/simple-alert-dialog'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
-import { toastAxiosError } from '@/lib/api/axios-error'
 import { queries } from '@/lib/api/queries'
 
 /** Where the bot rules are documented, next to the steps that describe them. */

@@ -1,3 +1,10 @@
+import { toastAxiosError } from '@montara-mail/shared/lib/axios-error'
+import { timeAgo } from '@montara-mail/shared/lib/date'
+import { describeUserAgent } from '@montara-mail/shared/lib/user-agent'
+import { Button } from '@montara-mail/shared/ui/button'
+import { Field, FieldDescription, FieldLabel } from '@montara-mail/shared/ui/field'
+import { Input } from '@montara-mail/shared/ui/input'
+import { Skeleton } from '@montara-mail/shared/ui/skeleton'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Fingerprint, Plus, Trash2 } from 'lucide-react'
 import React from 'react'
@@ -13,15 +20,8 @@ import {
   ConfirmPasswordField,
   useConfirmIdentityError,
 } from '@/components/block/settings/confirm-identity'
-import { Button } from '@/components/ui/button'
-import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
-import { Skeleton } from '@/components/ui/skeleton'
-import { toastAxiosError } from '@/lib/api/axios-error'
 import { queries } from '@/lib/api/queries'
 import { passkeyCancelled, passkeysSupported } from '@/lib/auth/passkey'
-import { timeAgo } from '@/lib/date'
-import { describeUserAgent } from '@/lib/user-agent'
 
 const day = (iso: string) =>
   new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
