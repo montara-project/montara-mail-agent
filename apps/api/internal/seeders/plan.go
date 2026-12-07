@@ -57,6 +57,7 @@ func planRows() []seedPlan {
 			discount:         250_000,
 			maxOrganizations: intPtr(10),
 			weeklyTokens:     int64Ptr(100_000_000),
+			sortOrder:        2,
 		},
 		{
 			code: "enterprise", name: "Enterprise",

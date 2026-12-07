@@ -36,11 +36,12 @@ func (a *Application) ReloadPlans(ctx context.Context) error {
 	}
 	next := make(map[string]models.Plan, len(tierCodes))
 	for tier, codes := range tierCodes {
+	codeLoop:
 		for _, code := range codes {
 			for _, p := range plans {
 				if p.Code == code {
 					next[tier] = p
-					break
+					break codeLoop
 				}
 			}
 		}

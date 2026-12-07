@@ -44,7 +44,8 @@ function readCookie(name: string): string | null {
 function removeCookie(name: string) {
   if (!isBrowser) return
 
-  document.cookie = `${name}=; Path=/; Max-Age=0; SameSite=Lax`
+  const secure = window.location.protocol === 'https:' ? '; Secure' : ''
+  document.cookie = `${name}=; Path=/; Max-Age=0; SameSite=Lax${secure}`
 }
 
 /**

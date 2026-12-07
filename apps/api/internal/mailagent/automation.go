@@ -46,7 +46,7 @@ func AutoDraftLoop(ctx context.Context, app *app.Application, every time.Duratio
 		AutoDraftOnce(ctx, app, dailyCap)
 	}
 
-	AutoDraftOnce(ctx, app, dailyCap)
+	run()
 	ticker := time.NewTicker(every)
 	defer ticker.Stop()
 	for {
@@ -69,6 +69,7 @@ func AutoDraftOnce(ctx context.Context, app *app.Application, dailyCap int) {
 	}
 	dayStart := time.Now().UTC().Truncate(24 * time.Hour)
 
+orgLoop:
 	for _, orgID := range orgIDs {
 		// Organizations without AI simply have no automation; that is the
 		// per-organization setting doing its job.
@@ -99,7 +100,7 @@ func AutoDraftOnce(ctx context.Context, app *app.Application, dailyCap int) {
 		for _, account := range accounts {
 			for _, mail := range importantMail(ctx, app, account) {
 				if queued >= int64(dailyCap) {
-					return
+					continue orgLoop
 				}
 				text, err := draftReply(ctx, app, orgID, ownerID, mail, persona)
 				if err != nil {

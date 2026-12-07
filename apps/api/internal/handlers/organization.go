@@ -196,6 +196,13 @@ func (h *organizationHandler) Delete(c fiber.Ctx) error {
 }
 
 func (h *organizationHandler) Restore(c fiber.Ctx) error {
+	uid, err := lib.ContextGetUID(c)
+	if err != nil {
+		return apperr.ErrUnauthorized
+	}
+	if err := h.checkOrganizationCap(c, uid); err != nil {
+		return err
+	}
 	return h.mutateLogged(c, constant.ActivityOrganizationRestored, "Restored", h.repo().Restore, "organization restored", true)
 }
 

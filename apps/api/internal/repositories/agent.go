@@ -328,6 +328,17 @@ func (r *AgentRepository) SetDraftStatus(ctx context.Context, id uuid.UUID, stat
 	return nil
 }
 
+// ReopenDraft moves a draft back to pending when SMTP delivery fails so the
+// user can see the failure and retry instead of leaving it stuck as sent.
+func (r *AgentRepository) ReopenDraft(ctx context.Context, id uuid.UUID) error {
+	_, err := r.execContext(ctx, `
+		UPDATE agent_drafts SET status = $2, decided_by = NULL, updated_at = now()
+		WHERE id = $1 AND status = $3`,
+		id, models.AgentDraftPending, models.AgentDraftSent,
+	)
+	return err
+}
+
 // HasDraftForMail reports whether a mail already has a draft in any state,
 // so the automation never proposes the same reply twice — a sent draft means
 // the mail is answered, a pending one is waiting, a discarded one was

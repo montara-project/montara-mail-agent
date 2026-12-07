@@ -73,6 +73,12 @@ func (r *EmailAccountRepository) UpdateOrganization(ctx context.Context, id, org
 		); err != nil {
 			return err
 		}
+		if _, err := tx.ExecContext(ctx,
+			`UPDATE agent_actions SET organization_id = $2 WHERE conversation_id IN (SELECT id FROM agent_conversations WHERE email_account_id = $1)`,
+			id, organizationID,
+		); err != nil {
+			return err
+		}
 		_, err = tx.ExecContext(ctx,
 			`UPDATE agent_drafts SET organization_id = $2 WHERE email_account_id = $1`, id, organizationID,
 		)
@@ -150,9 +156,14 @@ func (r *EmailAccountRepository) folderCounts(ctx context.Context, organizationI
 	return counts, rows.Err()
 }
 
-// All returns every account, for the background sync.
+// All returns every account in a live organization, for the background sync.
 func (r *EmailAccountRepository) All(ctx context.Context) ([]models.EmailAccount, error) {
-	rows, err := r.queryContext(ctx, fmt.Sprintf(`SELECT %s FROM email_accounts a ORDER BY a.synced_at NULLS FIRST`, emailAccountColumns))
+	rows, err := r.queryContext(ctx, fmt.Sprintf(`
+		SELECT %s
+		FROM email_accounts a
+		JOIN organizations o ON o.id = a.organization_id
+		WHERE o.deleted_at IS NULL
+		ORDER BY a.synced_at NULLS FIRST`, emailAccountColumns))
 	if err != nil {
 		return nil, err
 	}

@@ -512,6 +512,9 @@ func (h *agentHandler) ApproveDraft(c fiber.Ctx) error {
 	ctx, cancel := context.WithTimeout(c.Context(), 2*time.Minute)
 	defer cancel()
 	if err := h.sendDraft(ctx, draft); err != nil {
+		if reopenErr := h.app.Repositories.Agent.ReopenDraft(context.WithoutCancel(c.Context()), draft.ID); reopenErr != nil {
+			h.app.Logger.Warn("could not reopen failed draft", "draft", draft.ID, "error", reopenErr)
+		}
 		return apperr.New(apperr.KindBadGateway, "the mail server refused the draft: %v", err)
 	}
 	h.app.Repositories.ActivityLog.Record(context.Background(), models.ActivityLog{

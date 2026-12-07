@@ -148,6 +148,7 @@ func Run(ctx context.Context, app *app.Application, sync *mailsync.Syncer, s Ses
 			row := models.AgentMessage{
 				ConversationID: s.Conversation.ID,
 				Role:           models.AgentRoleTool,
+				Content:        content,
 				ToolName:       call.Name,
 				ToolPayload:    payload,
 			}
@@ -237,13 +238,30 @@ func chatHistory(rows []models.AgentMessage) []llm.ChatMessage {
 			}
 			messages = append(messages, m)
 		case models.AgentRoleTool:
-			result := llm.ToolResult{Content: string(row.ToolPayload)}
-			// Merge into the previous tool message when it answers the same
-			// assistant turn, so the providers see one tool block per turn.
-			if len(messages) > 0 && messages[len(messages)-1].Role == llm.RoleTool {
-				messages[len(messages)-1].Results = append(messages[len(messages)-1].Results, result)
-			} else {
-				messages = append(messages, llm.ChatMessage{Role: llm.RoleTool, Results: []llm.ToolResult{result}})
+			// Drop orphaned leading tool rows if history slicing cut off their assistant turn.
+			if len(messages) == 0 {
+				continue
+			}
+			content := row.Content
+			if content == "" {
+				content = string(row.ToolPayload)
+			}
+			// Pair each tool row with the matching call ID from the preceding assistant turn.
+			var callID string
+			if messages[len(messages)-1].Role == llm.RoleTool {
+				if len(messages) >= 2 && messages[len(messages)-2].Role == llm.RoleAssistant {
+					idx := len(messages[len(messages)-1].Results)
+					if idx < len(messages[len(messages)-2].Calls) {
+						callID = messages[len(messages)-2].Calls[idx].ID
+					}
+				}
+				messages[len(messages)-1].Results = append(messages[len(messages)-1].Results, llm.ToolResult{CallID: callID, Content: content})
+			} else if messages[len(messages)-1].Role == llm.RoleAssistant && len(messages[len(messages)-1].Calls) > 0 {
+				callID = messages[len(messages)-1].Calls[0].ID
+				messages = append(messages, llm.ChatMessage{
+					Role:    llm.RoleTool,
+					Results: []llm.ToolResult{{CallID: callID, Content: content}},
+				})
 			}
 		}
 	}

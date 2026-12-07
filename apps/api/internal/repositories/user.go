@@ -151,7 +151,9 @@ func (r *UserRepository) Purge(ctx context.Context, id uuid.UUID) error {
 		CREATE TEMP TABLE purge_orgs ON COMMIT DROP AS
 		SELECT organization_id
 		FROM organization_members
-		WHERE user_id = $1
+		WHERE organization_id IN (
+			SELECT organization_id FROM organization_members WHERE user_id = $1
+		)
 		GROUP BY organization_id
 		HAVING count(*) = 1`, id); err != nil {
 		return err

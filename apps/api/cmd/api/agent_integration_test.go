@@ -300,10 +300,10 @@ func testAgentDrafts(t *testing.T, call callFunc, application *app.Application, 
 	if status, _ = call(http.MethodPost, "/v1/agent/drafts/"+draftID+"/approve", userToken, nil); status != http.StatusBadGateway {
 		t.Fatalf("approve draft against refused SMTP: %d, want 502", status)
 	}
-	// The approved draft reads as sent, and a second cycle leaves it alone:
-	// sent means the mail is answered, so the automation never redrafts it.
-	if status, out = call(http.MethodGet, "/v1/agent/drafts?organization_id="+orgID+"&status=sent", userToken, nil); status != http.StatusOK || len(list(out)) != 1 {
-		t.Fatalf("sent drafts: %d %v", status, out)
+	// A failed SMTP send reopens the draft as pending so the user can retry,
+	// and a second cycle still leaves it alone without duplicating drafts.
+	if status, out = call(http.MethodGet, "/v1/agent/drafts?organization_id="+orgID+"&status=pending", userToken, nil); status != http.StatusOK || len(list(out)) != 1 {
+		t.Fatalf("pending drafts after failed send: %d %v", status, out)
 	}
 	application.AI = draftFake{}
 	mailagent.AutoDraftOnce(context.Background(), application, 10)

@@ -229,6 +229,9 @@ func (h *emailAccountHandler) OAuthStart(c fiber.Ctx) error {
 	if _, err := member(c, h.app, organizationID); err != nil {
 		return err
 	}
+	if err := h.checkMailboxCap(c, organizationID); err != nil {
+		return err
+	}
 
 	provider := c.Params("provider")
 	p, ok := mailoauth.Get(provider)
@@ -383,6 +386,9 @@ func (h *emailAccountHandler) OAuthFinish(c fiber.Ctx) error {
 		token.Expiry = time.Now().Add(time.Hour)
 	}
 	account.OAuthTokenExpiry = &token.Expiry
+	if err := h.checkMailboxCap(c, organizationID); err != nil {
+		return err
+	}
 	if err := h.repo().Insert(c.Context(), account); err != nil {
 		return err
 	}

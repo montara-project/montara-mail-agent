@@ -12,18 +12,21 @@ const withCookies = { withCredentials: true }
 const resources = (): AuthResources => ({
   signIn: (body: SignInDto) => api.post(`${path}/email-password/sign-in`, body, withCookies),
   me: () => api.get(`${path}/me`),
-  signOut: () => api.post(`${path}/sign-out`),
+  signOut: () => api.post(`${path}/sign-out`, null, withCookies),
   totpEnable: (password) => api.post(`${path}/totp/enable`, { password }, withCookies),
   totpDisable: () => api.post(`${path}/totp/disable`, {}),
   totpBackupCodes: () => api.post(`${path}/totp/generate-backup-codes`, {}),
   totpVerify: (body, backup) =>
     api.post(`${path}/totp/${backup ? 'verify-backup-code' : 'verify'}`, body, withCookies),
   oauthAuthorize: (provider, redirectTo) =>
-    api.get(`${path}/oauth2/authorize/${provider}`, { params: { redirect_to: redirectTo } }),
+    api.get(`${path}/oauth2/authorize/${provider}`, {
+      ...withCookies,
+      params: { redirect_to: redirectTo },
+    }),
   oauthProviders: () => api.get('/v1/oauth-providers'),
   // The session cookie the OAuth callback set lives on the API's origin; the
   // same-origin (and dev-proxied) browser sends it on its own.
-  passkeyOptions: () => api.post(`${path}/passkey/options`, {}),
+  passkeyOptions: () => api.post(`${path}/passkey/options`, {}, withCookies),
   passkeySignIn: (credential) => api.post(`${path}/passkey/sign-in`, credential, withCookies),
   exchangeSessionTokens: () => api.post(`${path}/token`, null, withCookies),
 })

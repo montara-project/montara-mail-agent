@@ -82,7 +82,12 @@ function HtmlBody({ html }: { html: string }) {
 
   // The body's own box, not the document's: the document is never shorter
   // than the frame, so measuring it could only ever grow.
+  const observerRef = React.useRef<ResizeObserver | null>(null)
+  React.useEffect(() => () => observerRef.current?.disconnect(), [])
+
   const fit = React.useCallback(() => {
+    observerRef.current?.disconnect()
+    observerRef.current = null
     const body = ref.current?.contentDocument?.body
     if (!body) return
     const measure = () => setHeight(Math.ceil(body.getBoundingClientRect().height))
@@ -90,8 +95,7 @@ function HtmlBody({ html }: { html: string }) {
     setLoaded(true)
     const observer = new ResizeObserver(measure)
     observer.observe(body)
-    // The frame's document is replaced on the next load, which ends this observer with it.
-    ref.current?.addEventListener('load', () => observer.disconnect(), { once: true })
+    observerRef.current = observer
   }, [])
 
   return (

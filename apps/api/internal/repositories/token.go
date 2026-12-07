@@ -61,18 +61,24 @@ func (r *TokenBalanceRepository) Balance(ctx context.Context, userID uuid.UUID, 
 	if err != nil {
 		return 0, err
 	}
-	if weeklyLimit == nil || *weeklyLimit <= 0 {
-		return stored, nil
+	var fallback *int64
+	if weeklyLimit != nil && *weeklyLimit > 0 {
+		fallback = weeklyLimit
 	}
 	var overflow int64
 	err = r.queryRowContext(ctx, `
-		SELECT COALESCE(SUM(GREATEST(w.used - COALESCE(w.lim, $2), 0)), 0) FROM (
+		SELECT COALESCE(SUM(
+			CASE
+				WHEN COALESCE(w.lim, $2::bigint) IS NULL THEN 0
+				ELSE GREATEST(w.used - COALESCE(w.lim, $2::bigint), 0)
+			END
+		), 0) FROM (
 			SELECT SUM(input_tokens + output_tokens) AS used, MAX(weekly_limit) AS lim
 			FROM token_usage
 			WHERE user_id = $1
 			GROUP BY date_trunc('week', created_at AT TIME ZONE 'UTC')
 		) w`,
-		userID, weeklyLimit,
+		userID, fallback,
 	).Scan(&overflow)
 	if err != nil {
 		return 0, err

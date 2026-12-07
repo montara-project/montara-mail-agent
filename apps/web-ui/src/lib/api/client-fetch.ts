@@ -54,7 +54,21 @@ async function refreshTokens() {
 type RetriableConfig = InternalAxiosRequestConfig & { _retried?: boolean }
 
 // One refresh at a time: requests that fail together wait on the same call.
-let refreshing: Promise<unknown> | null = null
+let refreshing: Promise<string> | null = null
+
+/** Trade the stored refresh token for a fresh access token, sharing one in-flight request. */
+export async function refreshAccessToken(): Promise<string> {
+  refreshing ??= refreshTokens()
+    .then(() => {
+      const token = getStoredAccessToken()
+      if (!token) throw new Error('No access token after refresh')
+      return token
+    })
+    .finally(() => {
+      refreshing = null
+    })
+  return refreshing
+}
 
 api.interceptors.response.use(undefined, async (error: AxiosError) => {
   if (error.code === 'ERR_NETWORK') {
@@ -67,6 +81,8 @@ api.interceptors.response.use(undefined, async (error: AxiosError) => {
     error.response?.status === 401 &&
     config !== undefined &&
     !url.startsWith(`${AUTH_PATH}/email-password/sign-in`) &&
+    !url.startsWith(`${AUTH_PATH}/passkey/sign-in`) &&
+    url !== `${AUTH_PATH}/token` &&
     !url.startsWith(`${AUTH_PATH}/token/refresh`) &&
     // A wrong two-factor code answers 401 too; it must not sign anyone out.
     !url.startsWith(`${AUTH_PATH}/totp/verify`)
@@ -79,12 +95,9 @@ api.interceptors.response.use(undefined, async (error: AxiosError) => {
   // replay the request once.
   if (!config._retried && getStoredRefreshToken()) {
     config._retried = true
-    refreshing ??= refreshTokens().finally(() => {
-      refreshing = null
-    })
 
     try {
-      await refreshing
+      await refreshAccessToken()
       return await api(config)
     } catch (retryError) {
       if ((retryError as AxiosError).response?.status !== 401) {
