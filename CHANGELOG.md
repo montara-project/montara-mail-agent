@@ -3,6 +3,12 @@
 All notable changes to this project are documented in this file. Versions follow the git tags (`v*`); Docker images are published to ghcr.io with the same version.
 
 
+## [1.10.0](https://github.com/montara-project/montara-mail-agent/compare/v1.9.0...v1.10.0) (2026-12-06)
+
+### Features
+
+* **settings:** add super-user plan editor, IP block search, and harden password disable ([c34fe43](https://github.com/montara-project/montara-mail-agent/commit/c34fe434bb57970fa7bb04e293472be3b3bd6007))
+
 ## [1.9.0](https://github.com/montara-project/montara-mail-agent/compare/v1.8.0...v1.9.0) (2026-12-06)
 
 ### Features
