@@ -44,6 +44,33 @@ function ActiveBadge() {
 
 /** Control Center > Billing: one card for the subscription and the wallet it
  * renews from — the tier, its price and period, the balance, and the actions. */
+function formatSubscriptionPrice(
+  active: boolean,
+  sub: Models.Subscription | null | undefined,
+  plan: string | undefined
+): string | null {
+  if (active && sub) {
+    const monthlyAmount = sub.billing_interval === 'year' ? Math.round(sub.amount / 12) : sub.amount
+    return formatRupiah(monthlyAmount)
+  }
+  if (plan === 'free') return formatRupiah(0)
+  if (plan === 'enterprise') return 'Custom'
+  return null
+}
+
+function formatSubscriptionFootNote(
+  pending: boolean,
+  active: boolean,
+  sub: Models.Subscription | null | undefined,
+  periodEnd: Date | null
+): string {
+  if (pending) return 'Complete the payment to activate the plan.'
+  if (!active || !sub) return 'The wallet funds pay-as-you-go tokens and plan renewals.'
+  if (sub.auto_renew) return 'Auto-debits from wallet at the end of each period'
+  const endLabel = periodEnd ? monthDay(periodEnd, true) : '–'
+  return `Auto-renew is off · the plan ends ${endLabel}`
+}
+
 export default function PlanWalletCard() {
   const quotaQuery = useQuery(queries.quota.status())
   const subscriptionQuery = useQuery(queries.billing.subscription())
@@ -118,22 +145,8 @@ export default function PlanWalletCard() {
       : null
 
   // Yearly amounts read as a monthly equivalent, the pricing page's way.
-  const price =
-    active && sub
-      ? formatRupiah(sub.billing_interval === 'year' ? Math.round(sub.amount / 12) : sub.amount)
-      : quota?.plan === 'free'
-        ? formatRupiah(0)
-        : quota?.plan === 'enterprise'
-          ? 'Custom'
-          : null
-
-  const footNote = pending
-    ? 'Complete the payment to activate the plan.'
-    : active && sub
-      ? sub.auto_renew
-        ? 'Auto-debits from wallet at the end of each period'
-        : `Auto-renew is off · the plan ends ${periodEnd ? monthDay(periodEnd, true) : '–'}`
-      : 'The wallet funds pay-as-you-go tokens and plan renewals.'
+  const price = formatSubscriptionPrice(active, sub, quota?.plan)
+  const footNote = formatSubscriptionFootNote(pending, active, sub, periodEnd)
 
   return (
     <>

@@ -94,10 +94,20 @@ const fromServer = (server: Models.MCPServer): Draft => ({
   env: server.env.map(({ name }) => ({ name, value: '' })),
 })
 
+function normalizePairs(list: MCPPair[]): MCPPair[] {
+  return list.filter((p) => p.name.trim()).map((p) => ({ ...p, name: p.name.trim() }))
+}
+
+function parsePairsObject(value: unknown): MCPPair[] {
+  if (!value || typeof value !== 'object') return []
+  return Object.entries(value as Record<string, unknown>).map(([key, val]) => ({
+    name: key,
+    value: String(val),
+  }))
+}
+
 /** The body the API takes for a draft, one argument per non-empty line. */
 function toBody(draft: Draft): MCPServerBody {
-  const pairs = (list: MCPPair[]) =>
-    list.filter((p) => p.name.trim()).map((p) => ({ ...p, name: p.name.trim() }))
   const base = { name: draft.name.trim(), kind: draft.kind }
   if (draft.kind === 'command') {
     return {
@@ -107,13 +117,13 @@ function toBody(draft: Draft): MCPServerBody {
         .split('\n')
         .map((arg) => arg.trim())
         .filter(Boolean),
-      env: pairs(draft.env),
+      env: normalizePairs(draft.env),
     }
   }
   return {
     ...base,
     url: draft.url.trim(),
-    headers: draft.kind === 'http' ? pairs(draft.headers) : [],
+    headers: draft.kind === 'http' ? normalizePairs(draft.headers) : [],
   }
 }
 
@@ -141,26 +151,19 @@ function parseImport(text: string): Draft {
     if (!first) throw new Error('The config lists no servers.')
     ;[name, entry] = [first[0], first[1] as Record<string, unknown>]
   }
-  const pairs = (value: unknown): MCPPair[] =>
-    value && typeof value === 'object'
-      ? Object.entries(value as Record<string, unknown>).map(([key, val]) => ({
-          name: key,
-          value: String(val),
-        }))
-      : []
   if (typeof entry.command === 'string') {
     return {
       ...emptyDraft('command'),
       name: slugify(name),
       command: entry.command,
       args: Array.isArray(entry.args) ? entry.args.map(String).join('\n') : '',
-      env: pairs(entry.env),
+      env: parsePairsObject(entry.env),
     }
   }
   const url =
     [entry.url, entry.serverUrl].find((value): value is string => typeof value === 'string') ?? ''
   if (!url) throw new Error('The server has neither a url nor a command.')
-  const headers = pairs(entry.headers)
+  const headers = parsePairsObject(entry.headers)
   return { ...emptyDraft(headers.length ? 'http' : 'hosted'), name: slugify(name), url, headers }
 }
 

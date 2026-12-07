@@ -203,12 +203,7 @@ function ProviderDialog({
   // of them (the chosen one kept even when the list lacks it, and any other
   // id usable from the search); until then, or when the list fails or is
   // empty, the id is typed.
-  const modelOptions = models.data?.length
-    ? [...new Set([...(model ? [model] : []), ...models.data])].map((id) => ({
-        value: id,
-        label: id,
-      }))
-    : undefined
+  const modelOptions = buildModelOptions(model, models.data)
 
   return (
     <SimpleAlertScrollableDialogForm
@@ -515,6 +510,14 @@ function providerStatus(organization?: Models.Organization, data?: LLMProviderLi
  * manages, and one per organization, which its owner manages. An
  * organization's own provider wins over the platform one.
  */
+function buildModelOptions(currentModel: string, availableModels?: string[]) {
+  if (!availableModels?.length) return undefined
+  const uniqueIds = currentModel
+    ? [...new Set([currentModel, ...availableModels])]
+    : [...new Set(availableModels)]
+  return uniqueIds.map((id) => ({ value: id, label: id }))
+}
+
 export default function LLMProviderSettings() {
   const [openAdd, setOpenAdd] = React.useState(false)
   const { organization, organizations } = useActiveOrganization()

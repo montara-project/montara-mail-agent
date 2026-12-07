@@ -123,6 +123,11 @@ function ActivityRow({ entry, audit }: { entry: Models.ActivityLog; audit: boole
  * Without an organization it lists the signed-in user's own actions; with one,
  * the organization's audit trail, actor names shown.
  */
+function activityNoun(count: number, audit: boolean): string {
+  if (audit) return count === 1 ? 'entry' : 'entries'
+  return count === 1 ? 'event' : 'events'
+}
+
 export default function ActivityLogList({
   title,
   description,
@@ -136,8 +141,7 @@ export default function ActivityLogList({
   const first = page * ACTIVITY_LOG_PAGE_SIZE
   // An organization's log is its audit trail: entries by whoever made them.
   const audit = !!organizationId
-  const noun = (count: number) =>
-    audit ? (count === 1 ? 'entry' : 'entries') : count === 1 ? 'event' : 'events'
+  const noun = (count: number) => activityNoun(count, audit)
 
   const content = () => {
     if (query.isPending) {

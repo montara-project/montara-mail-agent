@@ -16,6 +16,12 @@ import { setActiveOrganizationId, useActiveOrganization } from '@/hooks/use-acti
 import { queries } from '@/lib/api/queries'
 
 /** Picks the active organization; shown at the top of every sidebar panel. */
+function formatOrgStatsMeta(stats?: { accounts: number; unread: number }): string {
+  if (!stats) return ''
+  const noun = stats.accounts === 1 ? 'account' : 'accounts'
+  return `${stats.accounts} ${noun} · ${stats.unread} unread`
+}
+
 export default function OrganizationSwitcher() {
   const { organization: active, organizations, isPending, isError } = useActiveOrganization()
 
@@ -42,9 +48,7 @@ export default function OrganizationSwitcher() {
     ...queries.organizations.stats(active?.id),
     refetchOnWindowFocus: false,
   })
-  const meta = stats
-    ? `${stats.accounts} ${stats.accounts === 1 ? 'account' : 'accounts'} · ${stats.unread} unread`
-    : ''
+  const meta = formatOrgStatsMeta(stats)
 
   return (
     // Same height and bottom border as the page header (h-14), so the two lines meet;

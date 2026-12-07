@@ -287,26 +287,36 @@ export default function AgentPanel({
     abort.current = new AbortController()
 
     const onEvent = (event: AgentStreamEvent) => {
-      if (event.type === 'conversation') {
-        const payload = event.payload as { id: string } | undefined
-        if (payload?.id) {
-          conversationIdRef.current = payload.id
-          setConversationId(payload.id)
+      switch (event.type) {
+        case 'conversation': {
+          const payload = event.payload as { id: string } | undefined
+          if (payload?.id) {
+            conversationIdRef.current = payload.id
+            setConversationId(payload.id)
+          }
+          break
         }
-      } else if (event.type === 'status') {
-        setStatus(event.text)
-      } else if (event.type === 'tool') {
-        setLive((prev) => [...prev, { kind: 'tool', name: event.name, text: event.text }])
-      } else if (event.type === 'action') {
-        setLive((prev) => [...prev, { kind: 'action', payload: event.payload }])
-      } else if (event.type === 'message') {
-        // The answer is shown from the refetched history, revealed there.
-        setFreshText(event.text)
-      } else if (event.type === 'error') {
-        // A failed turn persists nothing server-side, so the error lives
-        // here until the next send — not in the transient stream rows.
-        setTurnError(event.text ?? 'The turn failed')
-        toast.error(event.text ?? 'The turn failed')
+        case 'status':
+          setStatus(event.text)
+          break
+        case 'tool':
+          setLive((prev) => [...prev, { kind: 'tool', name: event.name, text: event.text }])
+          break
+        case 'action':
+          setLive((prev) => [...prev, { kind: 'action', payload: event.payload }])
+          break
+        case 'message':
+          // The answer is shown from the refetched history, revealed there.
+          setFreshText(event.text)
+          break
+        case 'error': {
+          // A failed turn persists nothing server-side, so the error lives
+          // here until the next send — not in the transient stream rows.
+          const message = event.text ?? 'The turn failed'
+          setTurnError(message)
+          toast.error(message)
+          break
+        }
       }
     }
 
@@ -611,11 +621,15 @@ export default function AgentPanel({
   )
 }
 
+function findBotName(bots: Models.AgentBot[], id?: string | null): string | undefined {
+  return bots.find((bot) => bot.id === id)?.name
+}
+
 /** The automation's review queue: drafted replies waiting to be sent. */
 function DraftsQueue({ organizationId }: { organizationId?: string }) {
   const drafts = useQuery(queries.agent.drafts(organizationId, 'pending'))
   const { bots } = useActiveAgentBot()
-  const botName = (id?: string | null) => bots.find((bot) => bot.id === id)?.name
+  const botName = (id?: string | null) => findBotName(bots, id)
   const approve = useMutation(queries.agent.approveDraft())
   const discard = useMutation(queries.agent.discardDraft())
 

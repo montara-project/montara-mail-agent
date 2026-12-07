@@ -182,6 +182,12 @@ function loginStep(
   return 'password'
 }
 
+const AUTH_STEP_BY_SCREEN: Record<keyof typeof STEP_DESCRIPTIONS | 'code', AuthStep> = {
+  password: 'identify',
+  code: 'verify',
+  server: 'server',
+}
+
 export type AuthStep = 'identify' | 'verify' | 'server'
 
 export default function LoginForm({
@@ -292,7 +298,7 @@ export default function LoginForm({
   const step = loginStep(pickServer, needsCode)
 
   useEffect(() => {
-    onStepChange?.(step === 'password' ? 'identify' : step === 'code' ? 'verify' : 'server')
+    onStepChange?.(AUTH_STEP_BY_SCREEN[step])
   }, [step, onStepChange])
 
   return (

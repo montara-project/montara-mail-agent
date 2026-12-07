@@ -281,6 +281,23 @@ function UpgradeBanner() {
   )
 }
 
+function resolveCountedAccounts(
+  account: Models.EmailAccount | undefined,
+  accounts: Models.EmailAccount[] | undefined,
+  split: boolean | undefined
+): Models.EmailAccount[] {
+  if (account) return [account]
+  if (split === false) return accounts ?? []
+  return []
+}
+
+function folderBadgeCount(accounts: Models.EmailAccount[], folder: Models.MailFolder): number {
+  return accounts.reduce((sum, item) => {
+    const count = folder === 'inbox' ? item.unread : (item.folder_counts?.[folder] ?? 0)
+    return sum + count
+  }, 0)
+}
+
 export default function MailPanel() {
   const folder = useMailFolder()
   const account = useMailAccount()
@@ -292,12 +309,8 @@ export default function MailPanel() {
   const { agent } = useSearch({ strict: false })
   const position = useAgentPanelPosition()
   // The open account's counts, or in the global inbox every account's.
-  const counted = account ? [account] : split === false ? (accounts ?? []) : []
-  const badge = (id: Models.MailFolder) =>
-    counted.reduce(
-      (sum, item) => sum + (id === 'inbox' ? item.unread : (item.folder_counts?.[id] ?? 0)),
-      0
-    )
+  const counted = resolveCountedAccounts(account, accounts, split)
+  const badge = (id: Models.MailFolder) => folderBadgeCount(counted, id)
 
   return (
     <Sidebar collapsible="none" className="hidden flex-1 md:flex">

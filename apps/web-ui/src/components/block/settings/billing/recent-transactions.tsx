@@ -52,6 +52,14 @@ const statusLabel: Record<Models.TokenTopup['status'], string> = {
 
 /** Control Center > Billing: every wallet and token movement, merged and
  * paged — the design's transactions table. */
+function tokenTopupSourceLabel(
+  status: Models.TokenTopup['status'],
+  payUrl?: string | null
+): string {
+  if (status !== 'paid') return statusLabel[status]
+  return payUrl ? 'BorderPay' : 'Paid from wallet'
+}
+
 export default function RecentTransactions() {
   const tokensQuery = useQuery(queries.quota.topups({ offset: 0, limit: WINDOW }))
   const walletQuery = useQuery(queries.billing.walletTopups({ offset: 0, limit: WINDOW }))
@@ -64,9 +72,7 @@ export default function RecentTransactions() {
       at: new Date(t.created_at).getTime(),
       kind: 'tokens',
       title: `AI tokens · ${formatTokens(t.tokens)}`,
-      sub: `${monthDay(new Date(t.created_at), true)} · ${
-        t.status === 'paid' ? (t.pay_url ? 'BorderPay' : 'Paid from wallet') : statusLabel[t.status]
-      }`,
+      sub: `${monthDay(new Date(t.created_at), true)} · ${tokenTopupSourceLabel(t.status, t.pay_url)}`,
       amount: t.amount_idr,
       paid: t.status === 'paid',
       // A gateway purchase still waiting leads back to its checkout; any other
