@@ -1,3 +1,11 @@
+import { NumberInput } from '@montara-mail/shared/block/common/number-input'
+import { toastAxiosError } from '@montara-mail/shared/lib/axios-error'
+import { formatRupiah, formatTokens } from '@montara-mail/shared/lib/string'
+import { Button } from '@montara-mail/shared/ui/button'
+import { Field, FieldDescription, FieldLabel } from '@montara-mail/shared/ui/field'
+import { Input } from '@montara-mail/shared/ui/input'
+import { Skeleton } from '@montara-mail/shared/ui/skeleton'
+import { Textarea } from '@montara-mail/shared/ui/textarea'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Pencil, SlidersHorizontal } from 'lucide-react'
 import React from 'react'
@@ -5,24 +13,14 @@ import { toast } from 'sonner'
 
 import type { Models } from '@/lib/api/models'
 
-import { NumberInput } from '@/components/block/common/number-input'
 import QueryState from '@/components/block/common/query-state'
 import { SettingsCard } from '@/components/block/common/settings-card'
 import SimpleAlertScrollableDialogForm from '@/components/block/common/simple-alert-scrollable-dialog-form'
-import { Button } from '@/components/ui/button'
-import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Textarea } from '@/components/ui/textarea'
-import { toastAxiosError } from '@/lib/api/axios-error'
 import { queries } from '@/lib/api/queries'
-import { formatTokens } from '@/lib/string'
-
-const IDR = new Intl.NumberFormat('id-ID')
 
 function formatPrice(plan: Models.BillingPlan) {
   if (plan.amount <= 0) return 'Rp0'
-  const base = `Rp${IDR.format(plan.amount)}`
+  const base = formatRupiah(plan.amount)
   const suffix = plan.billing_interval ? `/${plan.billing_interval}` : ''
   return `${base}${suffix}`
 }

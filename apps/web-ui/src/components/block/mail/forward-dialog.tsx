@@ -1,15 +1,15 @@
+import { parseDto } from '@montara-mail/shared/dtos'
+import { useAppForm } from '@montara-mail/shared/hooks'
+import { toastProgress } from '@montara-mail/shared/lib/axios-error'
+import { Field, FieldDescription, FieldLabel } from '@montara-mail/shared/ui/field'
+import { Textarea } from '@montara-mail/shared/ui/textarea'
 import { useMutation } from '@tanstack/react-query'
 
 import type { Models } from '@/lib/api/models'
 
 import SimpleAlertScrollableDialogForm from '@/components/block/common/simple-alert-scrollable-dialog-form'
-import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
-import { Textarea } from '@/components/ui/textarea'
-import { useAppForm } from '@/hooks/form'
-import { toastProgress } from '@/lib/api/axios-error'
 import { ForwardFormSchema } from '@/lib/api/dtos/mail/forward/schema'
 import { parseRecipients } from '@/lib/api/dtos/mail/recipients'
-import { parseDto } from '@/lib/api/dtos/parse'
 import { queries } from '@/lib/api/queries'
 
 /** Forwards a mail from its own account, with an optional note on top. */

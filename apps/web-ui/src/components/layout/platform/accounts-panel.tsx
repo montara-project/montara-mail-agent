@@ -1,13 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
-import { Link, useSearch } from '@tanstack/react-router'
-import { ChevronRight, Inbox, Layers, SlidersHorizontal, Tag } from 'lucide-react'
-import React from 'react'
-
-import type { Models } from '@/lib/api/models'
-
-import { providerColor } from '@/components/block/common/provider-badge'
-import TokenUsageCard from '@/components/block/settings/billing/token-usage-card'
-import OrganizationSwitcher from '@/components/layout/organization/organization-switcher'
+import { cn } from '@montara-mail/shared/lib/utils'
 import {
   Sidebar,
   SidebarContent,
@@ -19,12 +10,21 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-} from '@/components/ui/sidebar'
+} from '@montara-mail/shared/ui/sidebar'
+import { useQuery } from '@tanstack/react-query'
+import { Link, useSearch } from '@tanstack/react-router'
+import { ChevronRight, Inbox, Layers, SlidersHorizontal, Tag } from 'lucide-react'
+import React from 'react'
+
+import type { Models } from '@/lib/api/models'
+
+import { providerColor } from '@/components/block/common/provider-badge'
+import TokenUsageCard from '@/components/block/settings/billing/token-usage-card'
+import OrganizationSwitcher from '@/components/layout/organization/organization-switcher'
 import { useActiveOrganization } from '@/hooks/use-active-organization'
 import { useHideEmails } from '@/hooks/use-hide-emails'
 import { queries } from '@/lib/api/queries'
 import { COMMUNITY } from '@/lib/constants/edition'
-import { cn } from '@/lib/utils'
 
 /** The brand tile's initial for a provider. */
 function brandInitial(provider: string) {

@@ -2,7 +2,7 @@ import type { ProfileResources } from './types/profile'
 
 import { api } from '../client-fetch'
 
-const path = '/api/v1/me'
+const path = '/v1/me'
 
 const resources = (): ProfileResources => ({
   security: () => api.get(`${path}/security`),

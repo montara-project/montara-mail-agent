@@ -1,8 +1,8 @@
+import { formatTokens } from '@montara-mail/shared/lib/string'
 import { useQuery } from '@tanstack/react-query'
 
 import UsageBar from '@/components/block/settings/billing/usage-bar'
 import { queries } from '@/lib/api/queries'
-import { formatTokens } from '@/lib/string'
 
 /** This week's tokens against the plan's allowance; hidden until they are known. */
 export default function TokenUsageCard() {

@@ -2,7 +2,7 @@ import type { BillingResources } from './types/billing'
 
 import { api } from '../client-fetch'
 
-const path = '/api/v1/me/billing'
+const path = '/v1/me/billing'
 
 const resources = (): BillingResources => ({
   plans: () => api.get(`${path}/plans`),

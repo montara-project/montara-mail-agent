@@ -1,14 +1,14 @@
+import { toastAxiosError } from '@montara-mail/shared/lib/axios-error'
+import { cn } from '@montara-mail/shared/lib/utils'
+import { Badge } from '@montara-mail/shared/ui/badge'
+import { Label } from '@montara-mail/shared/ui/label'
+import { Switch } from '@montara-mail/shared/ui/switch'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { type LucideIcon, MessageSquare, PanelRight, SlidersHorizontal } from 'lucide-react'
 
 import SectionHeading from '@/components/block/common/section-heading'
 import { SettingsCard, SettingsPage } from '@/components/block/common/settings-card'
-import { Badge } from '@/components/ui/badge'
-import { Label } from '@/components/ui/label'
-import { Switch } from '@/components/ui/switch'
-import { toastAxiosError } from '@/lib/api/axios-error'
 import { queries } from '@/lib/api/queries'
-import { cn } from '@/lib/utils'
 
 type Placement = 'beside' | 'floating'
 

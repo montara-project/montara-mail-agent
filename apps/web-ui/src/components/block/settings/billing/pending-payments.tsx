@@ -1,11 +1,11 @@
-import { useQuery } from '@tanstack/react-query'
+import { clock, monthDay } from '@montara-mail/shared/lib/date'
+import { formatRupiah, formatTokens } from '@montara-mail/shared/lib/string'
+import { Button } from '@montara-mail/shared/ui/button'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Clock3, ExternalLink, Sparkles, Wallet } from 'lucide-react'
 import React from 'react'
 
-import { Button } from '@/components/ui/button'
 import { queries } from '@/lib/api/queries'
-import { clock, monthDay } from '@/lib/date'
-import { formatRupiah, formatTokens } from '@/lib/string'
 
 /** BorderPay's QRIS expires an hour after the checkout is made; past that it can't be paid. */
 const PENDING_FOR_MS = 60 * 60 * 1000
@@ -34,14 +34,20 @@ type Pending = {
  * there are, so a payment made in the other tab clears its row.
  */
 export default function PendingPayments() {
+  const qc = useQueryClient()
+  // Polls only while a checkout can still be paid: an expired one never clears.
+  const payable = (t: { status: string; pay_url: string; created_at: string }) =>
+    t.status === 'pending' &&
+    !!t.pay_url &&
+    new Date(t.created_at).getTime() + PENDING_FOR_MS > Date.now()
   const poll = (pending: boolean) => (pending ? 10_000 : false)
   const walletQuery = useQuery({
     ...queries.billing.walletTopups(RECENT),
-    refetchInterval: (query) => poll(!!query.state.data?.data.some((t) => t.status === 'pending')),
+    refetchInterval: (query) => poll(!!query.state.data?.data.some(payable)),
   })
   const tokensQuery = useQuery({
     ...queries.quota.topups(RECENT),
-    refetchInterval: (query) => poll(!!query.state.data?.data.some((t) => t.status === 'pending')),
+    refetchInterval: (query) => poll(!!query.state.data?.data.some(payable)),
   })
   const [now, setNow] = React.useState(() => Date.now())
 
@@ -70,12 +76,22 @@ export default function PendingPayments() {
     .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
   const rows = pending.filter((row) => row.createdAt.getTime() + PENDING_FOR_MS > now)
 
-  const waiting = pending.length > 0
+  const waiting = rows.length > 0
   React.useEffect(() => {
     if (!waiting) return
     const id = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(id)
   }, [waiting])
+
+  // A row that clears was most likely paid: show the new balances.
+  const shown = React.useRef(rows.length)
+  React.useEffect(() => {
+    if (rows.length < shown.current) {
+      void qc.invalidateQueries({ queryKey: queries.billing.wallet().queryKey })
+      void qc.invalidateQueries({ queryKey: queries.quota.status().queryKey })
+    }
+    shown.current = rows.length
+  }, [rows.length, qc])
 
   if (rows.length === 0) return null
 

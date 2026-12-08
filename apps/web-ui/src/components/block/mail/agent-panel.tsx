@@ -1,3 +1,14 @@
+import type { PromptCommand } from '@montara-mail/shared/ui/prompt-bar'
+import type { ThinkingRow } from '@montara-mail/shared/ui/thinking-state'
+
+import { axiosErrorMessage } from '@montara-mail/shared/lib/axios-error'
+import { cn } from '@montara-mail/shared/lib/utils'
+import { Badge } from '@montara-mail/shared/ui/badge'
+import { Button } from '@montara-mail/shared/ui/button'
+import PromptBar from '@montara-mail/shared/ui/prompt-bar'
+import { Skeleton } from '@montara-mail/shared/ui/skeleton'
+import StreamingText from '@montara-mail/shared/ui/streaming-text'
+import ThinkingState from '@montara-mail/shared/ui/thinking-state'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import {
@@ -15,8 +26,6 @@ import {
 import React from 'react'
 import { toast } from 'sonner'
 
-import type { PromptCommand } from '@/components/ui/prompt-bar'
-import type { ThinkingRow } from '@/components/ui/thinking-state'
 import type { AgentStreamEvent } from '@/lib/api/agent/stream'
 import type { Models } from '@/lib/api/models'
 
@@ -25,19 +34,11 @@ import Markdown from '@/components/block/common/markdown'
 import { useEnabledSkills } from '@/components/block/mail/skill-menu'
 import NoOrganization from '@/components/block/settings/no-organization'
 import { useMailAccounts } from '@/components/layout/mail/mail-panel'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import PromptBar from '@/components/ui/prompt-bar'
-import { Skeleton } from '@/components/ui/skeleton'
-import StreamingText from '@/components/ui/streaming-text'
-import ThinkingState from '@/components/ui/thinking-state'
 import { useActiveAgentBot } from '@/hooks/use-active-agent-bot'
 import { useHideEmails } from '@/hooks/use-hide-emails'
 import { streamAgentChat } from '@/lib/api/agent/stream'
-import { axiosErrorMessage } from '@/lib/api/axios-error'
 import { queries } from '@/lib/api/queries'
 import { getQueryClient } from '@/lib/providers/react-query'
-import { cn } from '@/lib/utils'
 
 /** The kinds of proposal the agent waits for approval on, in the UI's words. */
 const ACTION_LABELS: Record<Models.AgentActionKind, string> = {
@@ -286,26 +287,36 @@ export default function AgentPanel({
     abort.current = new AbortController()
 
     const onEvent = (event: AgentStreamEvent) => {
-      if (event.type === 'conversation') {
-        const payload = event.payload as { id: string } | undefined
-        if (payload?.id) {
-          conversationIdRef.current = payload.id
-          setConversationId(payload.id)
+      switch (event.type) {
+        case 'conversation': {
+          const payload = event.payload as { id: string } | undefined
+          if (payload?.id) {
+            conversationIdRef.current = payload.id
+            setConversationId(payload.id)
+          }
+          break
         }
-      } else if (event.type === 'status') {
-        setStatus(event.text)
-      } else if (event.type === 'tool') {
-        setLive((prev) => [...prev, { kind: 'tool', name: event.name, text: event.text }])
-      } else if (event.type === 'action') {
-        setLive((prev) => [...prev, { kind: 'action', payload: event.payload }])
-      } else if (event.type === 'message') {
-        // The answer is shown from the refetched history, revealed there.
-        setFreshText(event.text)
-      } else if (event.type === 'error') {
-        // A failed turn persists nothing server-side, so the error lives
-        // here until the next send — not in the transient stream rows.
-        setTurnError(event.text ?? 'The turn failed')
-        toast.error(event.text ?? 'The turn failed')
+        case 'status':
+          setStatus(event.text)
+          break
+        case 'tool':
+          setLive((prev) => [...prev, { kind: 'tool', name: event.name, text: event.text }])
+          break
+        case 'action':
+          setLive((prev) => [...prev, { kind: 'action', payload: event.payload }])
+          break
+        case 'message':
+          // The answer is shown from the refetched history, revealed there.
+          setFreshText(event.text)
+          break
+        case 'error': {
+          // A failed turn persists nothing server-side, so the error lives
+          // here until the next send — not in the transient stream rows.
+          const message = event.text ?? 'The turn failed'
+          setTurnError(message)
+          toast.error(message)
+          break
+        }
       }
     }
 
@@ -610,11 +621,15 @@ export default function AgentPanel({
   )
 }
 
+function findBotName(bots: Models.AgentBot[], id?: string | null): string | undefined {
+  return bots.find((bot) => bot.id === id)?.name
+}
+
 /** The automation's review queue: drafted replies waiting to be sent. */
 function DraftsQueue({ organizationId }: { organizationId?: string }) {
   const drafts = useQuery(queries.agent.drafts(organizationId, 'pending'))
   const { bots } = useActiveAgentBot()
-  const botName = (id?: string | null) => bots.find((bot) => bot.id === id)?.name
+  const botName = (id?: string | null) => findBotName(bots, id)
   const approve = useMutation(queries.agent.approveDraft())
   const discard = useMutation(queries.agent.discardDraft())
 
@@ -765,9 +780,9 @@ function AgentActionCard({ action }: { action: Models.AgentAction }) {
         )}
       </div>
       <p className="text-muted-foreground mt-1 truncate text-xs">To: {to}</p>
-      {action.payload.text && (
+      {(action.payload.text || action.payload.note) && (
         <p className="text-muted-foreground mt-1 line-clamp-3 whitespace-pre-line text-xs">
-          {action.payload.text}
+          {action.payload.text || action.payload.note}
         </p>
       )}
       {action.error && <p className="text-destructive mt-1 text-xs">{action.error}</p>}

@@ -21,7 +21,7 @@ export default function SelfHostedPage() {
 
       <h2>What you need</h2>
       <ul>
-        <li>Docker, to run the single image that holds the API and the web app.</li>
+        <li>Docker, to run the standalone API and web app containers via Docker Compose.</li>
         <li>PostgreSQL 18.</li>
         <li>A secret of at least 32 characters for encrypting mailbox credentials.</li>
         <li>An AI model, if you want the AI features.</li>

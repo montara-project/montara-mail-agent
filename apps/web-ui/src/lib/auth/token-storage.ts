@@ -1,4 +1,4 @@
-import { AUTH_STORAGE_KEYS } from '../constants/auth'
+import { AUTH_STORAGE_KEYS } from '@montara-mail/shared/constants/auth'
 
 /**
  * Tokens live in non-HttpOnly cookies on purpose: the UI talks to an API that
@@ -44,7 +44,8 @@ function readCookie(name: string): string | null {
 function removeCookie(name: string) {
   if (!isBrowser) return
 
-  document.cookie = `${name}=; Path=/; Max-Age=0; SameSite=Lax`
+  const secure = window.location.protocol === 'https:' ? '; Secure' : ''
+  document.cookie = `${name}=; Path=/; Max-Age=0; SameSite=Lax${secure}`
 }
 
 /**
@@ -83,10 +84,20 @@ export function getStoredRefreshToken(): string | null {
   return readCookie(AUTH_STORAGE_KEYS.REFRESH_TOKEN)
 }
 
+// Bumped on every sign-out, so a token refresh that was already in flight
+// when the user signed out cannot write its tokens back afterwards.
+let epoch = 0
+
+/** The current sign-in generation; see clearAuthTokens. */
+export function authEpoch(): number {
+  return epoch
+}
+
 /**
  * Remove all backend-issued auth tokens from cookies.
  */
 export function clearAuthTokens() {
+  epoch++
   removeCookie(AUTH_STORAGE_KEYS.ACCESS_TOKEN)
   removeCookie(AUTH_STORAGE_KEYS.REFRESH_TOKEN)
   removeCookie(AUTH_STORAGE_KEYS.ID_TOKEN)

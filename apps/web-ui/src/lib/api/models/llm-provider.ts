@@ -1,4 +1,4 @@
-import type { ISO8601DateString } from '@/types/time'
+import type { ISO8601DateString } from '@montara-mail/shared/types/time'
 
 /**
  * The wire format spoken, so any compatible server works. self_hosted is the

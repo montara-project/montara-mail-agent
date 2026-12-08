@@ -12,7 +12,7 @@ export const MAX_TOKENS = 5000
 export const BYTES_PER_TOKEN = 4
 
 const IGNORED_PATHS = [
-  /(^|\/)(bun\.lockb?|package-lock\.json|pnpm-lock\.yaml|yarn\.lock|Cargo\.lock|uv\.lock|poetry\.lock)$/,
+  /(^|\/)(bun\.lockb?|package-lock\.json|pnpm-lock\.yaml|yarn\.lock|Cargo\.lock|uv\.lock|poetry\.lock|go\.sum)$/,
   /\.lock$/,
   /(^|\/)(generated|__generated__|cassettes|patches|node_modules|dist|\.agents)\//,
   /\.(generated|gen|min)\.[a-z]+$/,

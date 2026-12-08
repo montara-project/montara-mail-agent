@@ -1,4 +1,4 @@
-import { cn } from '@/lib/utils'
+import { cn } from '@montara-mail/shared/lib/utils'
 
 /** Provider → its brand color token (styles.css); anything else falls back to muted. */
 const PROVIDER_COLOR: Record<string, string> = {

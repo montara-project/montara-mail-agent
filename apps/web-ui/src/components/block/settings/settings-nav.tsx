@@ -1,3 +1,5 @@
+import { cn } from '@montara-mail/shared/lib/utils'
+import { Badge } from '@montara-mail/shared/ui/badge'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ChevronRight, Search } from 'lucide-react'
@@ -5,7 +7,6 @@ import React from 'react'
 
 import { SettingsPage } from '@/components/block/common/settings-card'
 import { SEARCH_KEYS } from '@/components/layout/mail/mail-search'
-import { Badge } from '@/components/ui/badge'
 import {
   DANGER_GROUP,
   PLATFORM_GROUP,
@@ -14,7 +15,6 @@ import {
   type SettingsItem,
 } from '@/data/settings-menu'
 import { queries } from '@/lib/api/queries'
-import { cn } from '@/lib/utils'
 
 const ROW =
   'flex items-center gap-2.5 rounded-control px-[0.6875rem] py-[0.5625rem] outline-none transition-colors duration-150 focus-visible:ring-[0.1875rem] focus-visible:ring-ring/50 motion-reduce:transition-none'

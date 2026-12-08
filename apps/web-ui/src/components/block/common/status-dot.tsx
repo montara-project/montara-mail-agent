@@ -1,4 +1,4 @@
-import { cn } from '@/lib/utils'
+import { cn } from '@montara-mail/shared/lib/utils'
 
 /** The statuses the app reports, each with its color token (styles.css). */
 export type StatusKey = 'synced' | 'healthy' | 'pending' | 'failed' | 'offline' | 'disconnected'

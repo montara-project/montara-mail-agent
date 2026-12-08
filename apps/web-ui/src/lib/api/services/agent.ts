@@ -2,7 +2,7 @@ import type { AgentResources } from './types/agent'
 
 import { api } from '../client-fetch'
 
-const path = '/api/v1/agent'
+const path = '/v1/agent'
 
 const resources = (): AgentResources => ({
   conversations: (organizationId) =>

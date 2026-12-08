@@ -1,9 +1,9 @@
+import { timezoneOffset } from '@montara-mail/shared/constants/timezones'
+import { cn } from '@montara-mail/shared/lib/utils'
 import { Clock, Globe, Sun } from 'lucide-react'
 import React from 'react'
 
 import { useTimezone } from '@/hooks/use-timezone'
-import { timezoneOffset } from '@/lib/constants/timezones'
-import { cn } from '@/lib/utils'
 
 /** Formats a moment in a zone, in UTC when this browser doesn't know the zone. */
 function format(now: Date, timeZone: string, options: Intl.DateTimeFormatOptions) {

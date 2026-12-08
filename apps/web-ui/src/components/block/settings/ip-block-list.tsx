@@ -1,3 +1,13 @@
+import { parseDto } from '@montara-mail/shared/dtos'
+import { useAppForm } from '@montara-mail/shared/hooks'
+import { useDebounce } from '@montara-mail/shared/hooks/use-debounce'
+import { toastAxiosError } from '@montara-mail/shared/lib/axios-error'
+import { timeAgo } from '@montara-mail/shared/lib/date'
+import { cn } from '@montara-mail/shared/lib/utils'
+import { Button } from '@montara-mail/shared/ui/button'
+import { FieldDescription } from '@montara-mail/shared/ui/field'
+import { Input, InputWrapper } from '@montara-mail/shared/ui/input'
+import { Skeleton } from '@montara-mail/shared/ui/skeleton'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ArrowUpRight, Ban, Info, Loader2, Plus, Search } from 'lucide-react'
@@ -12,18 +22,8 @@ import SectionHeading from '@/components/block/common/section-heading'
 import { SettingsCard, SettingsPage } from '@/components/block/common/settings-card'
 import SimpleAlertDialog from '@/components/block/common/simple-alert-dialog'
 import SimpleAlertScrollableDialogForm from '@/components/block/common/simple-alert-scrollable-dialog-form'
-import { Button } from '@/components/ui/button'
-import { FieldDescription } from '@/components/ui/field'
-import { Input, InputWrapper } from '@/components/ui/input'
-import { Skeleton } from '@/components/ui/skeleton'
-import { useAppForm } from '@/hooks/form'
-import { useDebounce } from '@/hooks/use-debounce'
-import { toastAxiosError } from '@/lib/api/axios-error'
-import { parseDto } from '@/lib/api/dtos/parse'
 import { IP_BLOCK_DURATIONS, IPBlockSchema } from '@/lib/api/dtos/settings/ip-block/schema'
 import { queries } from '@/lib/api/queries'
-import { timeAgo } from '@/lib/date'
-import { cn } from '@/lib/utils'
 
 const PAGE_SIZE = 10
 
@@ -224,7 +224,7 @@ export default function IPBlockList() {
   const { page, setPage, pageCount, first, pageItems: pageBlocks } = usePaged(blocks, PAGE_SIZE)
 
   React.useEffect(() => {
-    setPage(1)
+    setPage(0)
   }, [debouncedSearch, setPage])
 
   return (

@@ -2,8 +2,8 @@ import type { AgentBotResources } from './types/agent-bot'
 
 import { api } from '../client-fetch'
 
-const organizationPath = (orgId: string) => `/api/v1/organizations/${orgId}/agent-bots`
-const path = '/api/v1/agent-bots'
+const organizationPath = (orgId: string) => `/v1/organizations/${orgId}/agent-bots`
+const path = '/v1/agent-bots'
 
 const resources = (): AgentBotResources => ({
   list: (orgId) => api.get(organizationPath(orgId)),

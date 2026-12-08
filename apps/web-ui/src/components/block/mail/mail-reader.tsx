@@ -1,3 +1,22 @@
+import {
+  axiosErrorMessage,
+  toastAxiosError,
+  toastProgress,
+} from '@montara-mail/shared/lib/axios-error'
+import { clock, monthDay } from '@montara-mail/shared/lib/date'
+import { cn } from '@montara-mail/shared/lib/utils'
+import { Avatar, AvatarFallback } from '@montara-mail/shared/ui/avatar'
+import { Button } from '@montara-mail/shared/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@montara-mail/shared/ui/dropdown-menu'
+import { Separator } from '@montara-mail/shared/ui/separator'
+import { Skeleton } from '@montara-mail/shared/ui/skeleton'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import {
@@ -42,24 +61,9 @@ import {
   MAIL_LABELS,
   useFlaggedAccount,
 } from '@/components/layout/mail/mail-panel'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
-import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import { Separator } from '@/components/ui/separator'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useActiveAgentBot } from '@/hooks/use-active-agent-bot'
 import { useHideEmails } from '@/hooks/use-hide-emails'
-import { axiosErrorMessage, toastAxiosError, toastProgress } from '@/lib/api/axios-error'
 import { queries } from '@/lib/api/queries'
-import { clock, monthDay } from '@/lib/date'
-import { cn } from '@/lib/utils'
 
 function IconButton({ label, ...props }: React.ComponentProps<typeof Button> & { label: string }) {
   return (
@@ -111,12 +115,13 @@ export default function MailReader({
   const [summaryToggled, setSummaryOpen] = React.useState<boolean | null>(null)
   const summaryOpen = summaryToggled ?? !!mail?.summary
   // Asked for on the first open of a mail without one; the server keeps it after that.
-  const summary = useQuery({
-    ...queries.mails.summary(mailId),
-    enabled: summaryOpen && !!mail && !mail.summary,
-  })
   // A skill run with a bot answers its own summary, which the mail does not keep.
   const [skillSummary, setSkillSummary] = React.useState<string>()
+  const summary = useQuery({
+    ...queries.mails.summary(mailId),
+    // A skill's summary already fills the panel: no second, paid summary call.
+    enabled: summaryOpen && !!mail && !mail.summary && !skillSummary,
+  })
   const summaryText = skillSummary ?? mail?.summary ?? summary.data
 
   // Skills: the run in flight, a custom skill's answer, and a reply draft for the composer.

@@ -1,3 +1,15 @@
+import { toastAxiosError } from '@montara-mail/shared/lib/axios-error'
+import { monthDay } from '@montara-mail/shared/lib/date'
+import { formatRupiah } from '@montara-mail/shared/lib/string'
+import { cn } from '@montara-mail/shared/lib/utils'
+import { Button } from '@montara-mail/shared/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from '@montara-mail/shared/ui/dialog'
+import { Skeleton } from '@montara-mail/shared/ui/skeleton'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Check, ExternalLink, Loader2 } from 'lucide-react'
 import React from 'react'
@@ -5,14 +17,7 @@ import React from 'react'
 import type { Models } from '@/lib/api/models'
 
 import QueryState from '@/components/block/common/query-state'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { Skeleton } from '@/components/ui/skeleton'
-import { toastAxiosError } from '@/lib/api/axios-error'
 import { queries } from '@/lib/api/queries'
-import { monthDay } from '@/lib/date'
-import { formatRupiah } from '@/lib/string'
-import { cn } from '@/lib/utils'
 
 /** Enterprise contacts the team instead of checking out. */
 const CONTACT_EMAIL = 'hello@montaramail.web.id'
@@ -143,6 +148,24 @@ function Tier({
   )
 }
 
+function effectivePlanAmount(
+  plan: Models.BillingPlan | undefined,
+  discounted: boolean
+): number | null {
+  if (!plan) return null
+  return discounted ? plan.amount - plan.discount_amount : plan.amount
+}
+
+function resolveProActionMode(
+  plan: string | undefined,
+  subscription: Models.Subscription | null | undefined
+): 'current' | 'pending' | 'upgrade' | 'none' {
+  if (plan === 'pro') return 'current'
+  if (subscription && checkoutInProgress(subscription)) return 'pending'
+  if (plan !== 'enterprise') return 'upgrade'
+  return 'none'
+}
+
 export default function PlansComparison() {
   const plansQuery = useQuery(queries.billing.plans())
   const { data: quota } = useQuery(queries.quota.status())
@@ -174,7 +197,7 @@ export default function PlansComparison() {
   const discounted = selected ? isDiscounted(selected) : false
   const monthlyRate = monthly ? monthly.amount : null
   // The price the checkout actually charges, the plan's amount minus its live discount.
-  const effective = selected ? selected.amount - (discounted ? selected.discount_amount : 0) : null
+  const effective = effectivePlanAmount(selected, discounted)
   const saving =
     yearly && isDiscounted(yearly) ? Math.round((yearly.discount_amount / yearly.amount) * 100) : 0
 
@@ -188,12 +211,11 @@ export default function PlansComparison() {
     </Button>
   )
 
-  let proAction: React.ReactNode
-  if (quota?.plan === 'pro') proAction = currentPlanButton
-  else if (subscription && checkoutInProgress(subscription))
-    proAction = <Button disabled>Payment pending</Button>
-  else if (quota?.plan !== 'enterprise')
-    proAction = (
+  const proActionMode = resolveProActionMode(quota?.plan, subscription)
+  const proActionByMode: Record<typeof proActionMode, React.ReactNode> = {
+    current: currentPlanButton,
+    pending: <Button disabled>Payment pending</Button>,
+    upgrade: (
       <Button
         className="border-accent-ink/25 border"
         disabled={!selected || checkout.isPending}
@@ -202,7 +224,10 @@ export default function PlansComparison() {
         {checkout.isPending && <Loader2 className="animate-spin" aria-hidden />}
         Upgrade to Pro
       </Button>
-    )
+    ),
+    none: null,
+  }
+  const proAction = proActionByMode[proActionMode]
 
   return (
     <>

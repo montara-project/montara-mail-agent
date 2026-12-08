@@ -2,7 +2,7 @@ import type { OrganizationResources } from './types/organization'
 
 import { api } from '../client-fetch'
 
-const path = '/api/v1/organizations'
+const path = '/v1/organizations'
 
 const resources = (): OrganizationResources => ({
   list: (params) => api.get(path, { params }),

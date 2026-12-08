@@ -12,7 +12,7 @@ With `MIGRATE_ON_BOOT=true` the API applies its migrations as it starts. Run the
 /app/migrate force <version>    # after a failed migration
 ```
 
-From a checkout, `apps/server/Makefile` has the same as `make db/migrations/up`, `make db/migrations/up/seed` and `make db/migrations/force version=N`.
+From a checkout, `apps/api/Makefile` has the same as `make db/migrations/up`, `make db/migrations/up/seed` and `make db/migrations/force version=N`.
 
 `down` and `refresh` delete all data, users included, so they refuse a database that is not on localhost unless `--allow-remote` is passed.
 

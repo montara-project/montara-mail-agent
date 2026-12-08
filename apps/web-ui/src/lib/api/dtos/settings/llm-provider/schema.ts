@@ -1,6 +1,5 @@
+import { requiredEnum, requiredString } from '@montara-mail/shared/lib/validation'
 import z from 'zod'
-
-import { requiredEnum, requiredString } from '@/lib/validation'
 
 const LLM_PROVIDER_KINDS = ['openai', 'anthropic'] as const
 

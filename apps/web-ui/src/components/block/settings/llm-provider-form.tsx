@@ -1,3 +1,25 @@
+import { parseDto } from '@montara-mail/shared/dtos'
+import { useAppForm } from '@montara-mail/shared/hooks'
+import { useDebounce } from '@montara-mail/shared/hooks/use-debounce'
+import { axiosErrorMessage, toastAxiosError } from '@montara-mail/shared/lib/axios-error'
+import { Button } from '@montara-mail/shared/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@montara-mail/shared/ui/dropdown-menu'
+import { Field, FieldDescription, FieldLabel } from '@montara-mail/shared/ui/field'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@montara-mail/shared/ui/select'
+import { Skeleton } from '@montara-mail/shared/ui/skeleton'
 import { useStore } from '@tanstack/react-form'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import {
@@ -28,29 +50,7 @@ import SectionHeading from '@/components/block/common/section-heading'
 import { SettingsCard, SettingsPage } from '@/components/block/common/settings-card'
 import SimpleAlertDialog from '@/components/block/common/simple-alert-dialog'
 import SimpleAlertScrollableDialogForm from '@/components/block/common/simple-alert-scrollable-dialog-form'
-import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import { Skeleton } from '@/components/ui/skeleton'
-import { useAppForm } from '@/hooks/form'
 import { useActiveOrganization } from '@/hooks/use-active-organization'
-import { useDebounce } from '@/hooks/use-debounce'
-import { axiosErrorMessage, toastAxiosError } from '@/lib/api/axios-error'
-import { parseDto } from '@/lib/api/dtos/parse'
 import { LLMProviderFormSchema } from '@/lib/api/dtos/settings/llm-provider/schema'
 import { queries } from '@/lib/api/queries'
 
@@ -203,12 +203,7 @@ function ProviderDialog({
   // of them (the chosen one kept even when the list lacks it, and any other
   // id usable from the search); until then, or when the list fails or is
   // empty, the id is typed.
-  const modelOptions = models.data?.length
-    ? [...new Set([...(model ? [model] : []), ...models.data])].map((id) => ({
-        value: id,
-        label: id,
-      }))
-    : undefined
+  const modelOptions = buildModelOptions(model, models.data)
 
   return (
     <SimpleAlertScrollableDialogForm
@@ -515,6 +510,14 @@ function providerStatus(organization?: Models.Organization, data?: LLMProviderLi
  * manages, and one per organization, which its owner manages. An
  * organization's own provider wins over the platform one.
  */
+function buildModelOptions(currentModel: string, availableModels?: string[]) {
+  if (!availableModels?.length) return undefined
+  const uniqueIds = currentModel
+    ? [...new Set([currentModel, ...availableModels])]
+    : [...new Set(availableModels)]
+  return uniqueIds.map((id) => ({ value: id, label: id }))
+}
+
 export default function LLMProviderSettings() {
   const [openAdd, setOpenAdd] = React.useState(false)
   const { organization, organizations } = useActiveOrganization()

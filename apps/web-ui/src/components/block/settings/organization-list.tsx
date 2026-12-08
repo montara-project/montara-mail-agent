@@ -1,3 +1,10 @@
+import { toastAxiosError } from '@montara-mail/shared/lib/axios-error'
+import { monthDay } from '@montara-mail/shared/lib/date'
+import { cn } from '@montara-mail/shared/lib/utils'
+import { Badge } from '@montara-mail/shared/ui/badge'
+import { Button } from '@montara-mail/shared/ui/button'
+import { Input, InputWrapper } from '@montara-mail/shared/ui/input'
+import { Skeleton } from '@montara-mail/shared/ui/skeleton'
 import { useMutation } from '@tanstack/react-query'
 import { Building2, Check, Pencil, Plus, SearchIcon, Trash2 } from 'lucide-react'
 import React from 'react'
@@ -13,16 +20,9 @@ import {
   AddOrganizationForm,
   EditOrganizationForm,
 } from '@/components/block/settings/organization-form'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Input, InputWrapper } from '@/components/ui/input'
-import { Skeleton } from '@/components/ui/skeleton'
 import { setActiveOrganizationId, useActiveOrganization } from '@/hooks/use-active-organization'
-import { toastAxiosError } from '@/lib/api/axios-error'
 import { queries } from '@/lib/api/queries'
 import { COMMUNITY } from '@/lib/constants/edition'
-import { monthDay } from '@/lib/date'
-import { cn } from '@/lib/utils'
 
 /** How many organizations a list holds before it offers a search. */
 const SEARCH_FROM = 6
@@ -118,7 +118,10 @@ function OrganizationRow({ record, active }: { record: Models.Organization; acti
         confirmText="Delete"
         variant="destructive"
       />
-      <EditOrganizationForm open={openEdit} onOpenChange={setOpenEdit} record={record} />
+      {/* Mounted only while open, so its form starts from the current record. */}
+      {openEdit && (
+        <EditOrganizationForm open={openEdit} onOpenChange={setOpenEdit} record={record} />
+      )}
     </li>
   )
 }

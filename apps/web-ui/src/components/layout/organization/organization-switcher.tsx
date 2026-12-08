@@ -1,3 +1,7 @@
+import { cn } from '@montara-mail/shared/lib/utils'
+import { Button } from '@montara-mail/shared/ui/button'
+import { Popover, PopoverContent, PopoverTrigger } from '@montara-mail/shared/ui/popover'
+import { Separator } from '@montara-mail/shared/ui/separator'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronsUpDown, Pencil, Plus } from 'lucide-react'
 import React from 'react'
@@ -8,14 +12,16 @@ import {
   AddOrganizationForm,
   EditOrganizationForm,
 } from '@/components/block/settings/organization-form'
-import { Button } from '@/components/ui/button'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { Separator } from '@/components/ui/separator'
 import { setActiveOrganizationId, useActiveOrganization } from '@/hooks/use-active-organization'
 import { queries } from '@/lib/api/queries'
-import { cn } from '@/lib/utils'
 
 /** Picks the active organization; shown at the top of every sidebar panel. */
+function formatOrgStatsMeta(stats?: { accounts: number; unread: number }): string {
+  if (!stats) return ''
+  const noun = stats.accounts === 1 ? 'account' : 'accounts'
+  return `${stats.accounts} ${noun} · ${stats.unread} unread`
+}
+
 export default function OrganizationSwitcher() {
   const { organization: active, organizations, isPending, isError } = useActiveOrganization()
 
@@ -42,9 +48,7 @@ export default function OrganizationSwitcher() {
     ...queries.organizations.stats(active?.id),
     refetchOnWindowFocus: false,
   })
-  const meta = stats
-    ? `${stats.accounts} ${stats.accounts === 1 ? 'account' : 'accounts'} · ${stats.unread} unread`
-    : ''
+  const meta = formatOrgStatsMeta(stats)
 
   return (
     // Same height and bottom border as the page header (h-14), so the two lines meet;

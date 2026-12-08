@@ -1,3 +1,4 @@
+import { cn } from '@montara-mail/shared/lib/utils'
 import {
   Card,
   CardContent,
@@ -6,8 +7,7 @@ import {
   CardHeading,
   CardTitle,
   CardToolbar,
-} from '@/components/ui/card'
-import { cn } from '@/lib/utils'
+} from '@montara-mail/shared/ui/card'
 
 interface SectionCardProps {
   /** Without one the card has no header, for content labelled from outside. */

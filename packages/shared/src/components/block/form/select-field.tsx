@@ -1,0 +1,89 @@
+import type { Option } from '../../../types/select'
+
+import { useFieldContext, useVisibleFieldErrors } from '../../../hooks/form-context'
+import { cn } from '../../../lib/utils'
+import { Field, FieldError, FieldLabel } from '../../ui/field'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../ui/select'
+
+interface SelectFieldProps<TData> {
+  label?: string
+  placeholder?: string
+  defaultValue?: string
+  options: Option<TData>[]
+  onSelect?: (value: string) => void
+  itemRender?: (option: Option<TData>) => React.ReactNode
+  className?: string
+  loading?: boolean
+  asterisk?: boolean
+  disabled?: boolean
+}
+
+export default function SelectField<TData>({
+  label,
+  placeholder,
+  defaultValue,
+  options,
+  onSelect,
+  itemRender,
+  className,
+  loading = false,
+  asterisk = false,
+  disabled = false,
+}: SelectFieldProps<TData>) {
+  const field = useFieldContext<string>()
+  // Shown once the field was left or the form submitted, like the text fields.
+  const errors = useVisibleFieldErrors()
+
+  const isInvalid = !!errors?.length
+
+  const items = () => {
+    if (loading) {
+      return (
+        <SelectItem disabled value="-">
+          Loading...
+        </SelectItem>
+      )
+    }
+    if (options.length === 0) {
+      return (
+        <SelectItem disabled value="-">
+          No options available
+        </SelectItem>
+      )
+    }
+    return options.map((option) => (
+      <SelectItem key={option.value} value={option.value}>
+        {itemRender ? itemRender(option) : option.label}
+      </SelectItem>
+    ))
+  }
+
+  return (
+    <Field data-invalid={isInvalid}>
+      <FieldLabel htmlFor={field.name} className="gap-1">
+        {label}
+        {asterisk && <span className="text-destructive">*</span>}
+      </FieldLabel>
+      <Select
+        name={field.name}
+        value={field.state.value || defaultValue}
+        onValueChange={(value) => {
+          field.handleChange(value)
+          onSelect?.(value)
+        }}
+        indicatorPosition="right"
+      >
+        <SelectTrigger
+          id={field.name}
+          aria-invalid={isInvalid}
+          className={cn('h-10 min-w-30', className)}
+          disabled={disabled}
+        >
+          <SelectValue placeholder={loading ? 'Loading...' : placeholder} />
+        </SelectTrigger>
+        <SelectContent position="popper">{items()}</SelectContent>
+      </Select>
+      {isInvalid && <FieldError errors={errors} />}
+    </Field>
+  )
+}

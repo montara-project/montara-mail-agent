@@ -2,7 +2,7 @@ import type { QuotaResources } from './types/quota'
 
 import { api } from '../client-fetch'
 
-const path = '/api/v1/me/quota'
+const path = '/v1/me/quota'
 
 const resources = (): QuotaResources => ({
   status: () => api.get(path),

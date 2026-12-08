@@ -12,7 +12,7 @@ Every redirect URI starts with `AUTH_BASE_URL`, the public URL of your API.
 Create an OAuth client (Web application) in the Google Cloud console, then set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
 
 ```text
-Authorized redirect URI: $AUTH_BASE_URL/api/v1/auth/oauth2/callback/google
+Authorized redirect URI: $AUTH_BASE_URL/v1/auth/oauth2/callback/google
 ```
 
 ## Microsoft sign-in
@@ -25,7 +25,7 @@ Register an app in the Microsoft Entra admin center, then set `MICROSOFT_CLIENT_
 - Token configuration: add the optional claim `xms_edov` to the ID token. Without it, a personal account can sign in only on outlook.com, hotmail.com, live.com or msn.com.
 
 ```text
-Redirect URI: $AUTH_BASE_URL/api/v1/auth/oauth2/callback/microsoft
+Redirect URI: $AUTH_BASE_URL/v1/auth/oauth2/callback/microsoft
 ```
 
 The account's address comes from its user principal name, not the email claim, which any tenant admin can set to someone else's address. A personal account must show that Microsoft verified its address (`xms_edov`). A guest account has no usable address and can't sign in.
@@ -37,7 +37,7 @@ This app can be the same one that connects Outlook mailboxes below, with both re
 Any OpenID Connect provider with `/.well-known/openid-configuration` discovery works. Set `OIDC_ISSUER`, `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET` (and optionally `OIDC_PROVIDER_NAME` for the button label, defaulting to `Pocket ID`).
 
 ```text
-Redirect URI: $AUTH_BASE_URL/api/v1/auth/oauth2/callback/oidc
+Redirect URI: $AUTH_BASE_URL/v1/auth/oauth2/callback/oidc
 ```
 
 - Endpoints (`authorization_endpoint`, `token_endpoint`, `userinfo_endpoint`) are resolved from the issuer's discovery document at boot; if discovery fails, the API still boots with OIDC disabled.
@@ -57,7 +57,7 @@ Each provider has its own pair of variables; empty turns its OAuth button off, a
 | Zoho | `OAUTH_ZOHO_CLIENT_ID`, `OAUTH_ZOHO_CLIENT_SECRET` |
 
 ```text
-Authorized redirect URI: $AUTH_BASE_URL/api/v1/email-accounts/oauth/<provider>/callback
+Authorized redirect URI: $AUTH_BASE_URL/v1/email-accounts/oauth/<provider>/callback
 ```
 
 where `<provider>` is `gmail`, `outlook`, `yahoo` or `zoho`. The client needs the provider's IMAP and SMTP mail scopes.
@@ -67,5 +67,5 @@ where `<provider>` is `gmail`, `outlook`, `yahoo` or `zoho`. The client needs th
 [Hosted MCP servers](/mcp-servers) sign in with the provider's own OAuth and return to:
 
 ```text
-$AUTH_BASE_URL/api/v1/mcp-servers/oauth/callback
+$AUTH_BASE_URL/v1/mcp-servers/oauth/callback
 ```

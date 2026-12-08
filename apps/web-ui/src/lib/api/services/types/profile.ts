@@ -1,6 +1,9 @@
+import type {
+  AxiosDeleteResponse,
+  AxiosItemResponse,
+  AxiosListResponse,
+} from '@montara-mail/shared/types/api'
 import type { AxiosResponse } from 'axios'
-
-import type { AxiosDeleteResponse, AxiosItemResponse, AxiosListResponse } from '@/types/api'
 
 import type { UpdatePasswordDto, UpdateProfileDto } from '../../dtos/settings/profile/schema'
 import type { Session, User, UserSecurity } from '../../models/user'

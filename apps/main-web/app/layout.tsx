@@ -80,7 +80,7 @@ function Logo() {
       href="/"
       className="flex items-center gap-2 font-display text-lg font-semibold tracking-tight whitespace-nowrap"
     >
-      {/* 192px export of public/images/mail-agent-logo.png (400KB); its white tile is rounded like an app icon. */}
+      {/* 192px export of the 400KB source logo; its white tile is rounded like an app icon. */}
       <img
         src="/favicon/android-chrome-192x192.png"
         alt=""

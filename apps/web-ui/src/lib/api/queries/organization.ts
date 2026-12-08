@@ -1,10 +1,11 @@
+import type { PaginateDto } from '@montara-mail/shared/dtos/paginate'
+
+import { DEFAULT_PAGINATE } from '@montara-mail/shared/constants/paginate'
 import { mutationOptions, queryOptions } from '@tanstack/react-query'
 
-import { DEFAULT_PAGINATE } from '@/lib/constants/paginate'
 import { getQueryClient } from '@/lib/providers/react-query'
 
 import type { OrganizationFormDto } from '../dtos/organization/schema'
-import type { PaginateDto } from '../dtos/paginate'
 import type { OrganizationListParams } from '../services/types/organization'
 
 import { services } from '../services'

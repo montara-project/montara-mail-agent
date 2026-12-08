@@ -1,6 +1,5 @@
+import { requiredString } from '@montara-mail/shared/lib/validation'
 import z from 'zod'
-
-import { requiredString } from '@/lib/validation'
 
 import { allEmails, MAX_RECIPIENTS, parseRecipients } from '../recipients'
 

@@ -1,6 +1,5 @@
+import type { AxiosDeleteResponse, AxiosItemResponse } from '@montara-mail/shared/types/api'
 import type { AxiosResponse } from 'axios'
-
-import type { AxiosDeleteResponse, AxiosItemResponse } from '@/types/api'
 
 import type {
   MeData,
@@ -27,8 +26,8 @@ export type AuthResources = {
   signOut: () => Promise<AxiosDeleteResponse>
   /** Starts two-factor setup once the password is confirmed (empty without one). */
   totpEnable: (password: string) => Promise<AxiosResponse<TOTPSetup>>
-  totpDisable: () => Promise<AxiosResponse<{ message: string }>>
-  totpBackupCodes: () => Promise<AxiosResponse<{ backup_codes: string[] }>>
+  totpDisable: (password: string) => Promise<AxiosResponse<{ message: string }>>
+  totpBackupCodes: (password: string) => Promise<AxiosResponse<{ backup_codes: string[] }>>
   /** A code from the app, or with backup a backup code; answers like a sign-in. */
   totpVerify: (body: TOTPVerifyBody, backup?: boolean) => Promise<AxiosResponse<SignInData>>
   /**

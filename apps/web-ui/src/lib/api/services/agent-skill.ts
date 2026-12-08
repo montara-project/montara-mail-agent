@@ -2,8 +2,8 @@ import type { AgentSkillResources } from './types/agent-skill'
 
 import { api } from '../client-fetch'
 
-const organizationPath = (orgId: string) => `/api/v1/organizations/${orgId}/skills`
-const path = '/api/v1/skills'
+const organizationPath = (orgId: string) => `/v1/organizations/${orgId}/skills`
+const path = '/v1/skills'
 
 const resources = (): AgentSkillResources => ({
   list: (orgId) => api.get(organizationPath(orgId)),

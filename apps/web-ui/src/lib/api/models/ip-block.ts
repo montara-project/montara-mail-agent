@@ -1,4 +1,4 @@
-import type { ISO8601DateString } from '@/types/time'
+import type { ISO8601DateString } from '@montara-mail/shared/types/time'
 
 /** Who made a block: a super user, or the server after repeated failures. */
 export type IPBlockSource = 'manual' | 'auto'

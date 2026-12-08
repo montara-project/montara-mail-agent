@@ -1,17 +1,22 @@
+import { NumberInput } from '@montara-mail/shared/block/common/number-input'
+import { toastAxiosError } from '@montara-mail/shared/lib/axios-error'
+import { formatRupiah } from '@montara-mail/shared/lib/string'
+import { cn } from '@montara-mail/shared/lib/utils'
+import { Button } from '@montara-mail/shared/ui/button'
+import { Card } from '@montara-mail/shared/ui/card'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from '@montara-mail/shared/ui/dialog'
+import { Skeleton } from '@montara-mail/shared/ui/skeleton'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { ExternalLink, Loader2, QrCode, Sparkles, Tag, Wallet, Zap } from 'lucide-react'
 import React from 'react'
 import { toast } from 'sonner'
 
-import { NumberInput } from '@/components/block/common/number-input'
-import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { Skeleton } from '@/components/ui/skeleton'
-import { toastAxiosError } from '@/lib/api/axios-error'
 import { queries } from '@/lib/api/queries'
-import { formatRupiah } from '@/lib/string'
-import { cn } from '@/lib/utils'
 
 /** The design's rate: Rp1.000 per 1M tokens, a 10M floor in 1M steps. */
 const IDR_PER_MILLION = 1_000

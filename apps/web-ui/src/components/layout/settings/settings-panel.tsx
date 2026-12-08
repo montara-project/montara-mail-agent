@@ -1,10 +1,5 @@
-import { useQuery } from '@tanstack/react-query'
-import { Link, useLocation } from '@tanstack/react-router'
-import { ArrowLeft, SlidersHorizontal } from 'lucide-react'
-
-import TokenUsageCard from '@/components/block/settings/billing/token-usage-card'
-import OrganizationSwitcher from '@/components/layout/organization/organization-switcher'
-import { Badge } from '@/components/ui/badge'
+import { cn } from '@montara-mail/shared/lib/utils'
+import { Badge } from '@montara-mail/shared/ui/badge'
 import {
   Sidebar,
   SidebarContent,
@@ -16,11 +11,16 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-} from '@/components/ui/sidebar'
+} from '@montara-mail/shared/ui/sidebar'
+import { useQuery } from '@tanstack/react-query'
+import { Link, useLocation } from '@tanstack/react-router'
+import { ArrowLeft, SlidersHorizontal } from 'lucide-react'
+
+import TokenUsageCard from '@/components/block/settings/billing/token-usage-card'
+import OrganizationSwitcher from '@/components/layout/organization/organization-switcher'
 import { DANGER_GROUP, PLATFORM_GROUP, SETTINGS_GROUPS } from '@/data/settings-menu'
 import { queries } from '@/lib/api/queries'
 import { COMMUNITY } from '@/lib/constants/edition'
-import { cn } from '@/lib/utils'
 
 /** Second panel of the sidebar-09 shell on the Control Center pages. */
 export default function SettingsPanel() {

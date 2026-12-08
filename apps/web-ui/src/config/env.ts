@@ -1,26 +1,22 @@
 import { z } from 'zod'
 
-import { COMMUNITY } from '@/lib/constants/edition'
-
-// Vite only inlines vars prefixed with VITE_ into the client build.
 const parsed = z
   .object({
-    VITE_API_URL: z.url().optional(),
+    API_URL: z.url().optional(),
     VITE_APP_NAME: z.string().optional(),
   })
   // An empty value means unset.
   .parse({
-    VITE_API_URL: import.meta.env.VITE_API_URL || undefined,
+    API_URL: window.__ENV__?.API_URL || import.meta.env.API_URL || undefined,
     VITE_APP_NAME: import.meta.env.VITE_APP_NAME || undefined,
   })
 
 // The server a browser uses, unless the Community Edition picks another (see
-// server-url.ts). Empty means the hosted Montara server, or in development and in the Community
-// Edition this origin: dev proxies /api to the local API, and the Community
-// server serves this app itself.
+// server-url.ts). Defaults to http://localhost:8080 in development and the
+// hosted Montara API in production.
 export const env = {
   ...parsed,
-  VITE_API_URL:
-    parsed.VITE_API_URL ||
-    (import.meta.env.DEV || COMMUNITY ? window.location.origin : 'https://app.montaramail.web.id'),
+  API_URL:
+    parsed.API_URL ||
+    (import.meta.env.DEV ? 'http://localhost:8080' : 'https://api.montaramail.web.id'),
 }

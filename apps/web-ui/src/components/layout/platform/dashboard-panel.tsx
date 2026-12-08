@@ -1,3 +1,15 @@
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+} from '@montara-mail/shared/ui/sidebar'
 import { Link, useLocation } from '@tanstack/react-router'
 import {
   ArrowLeft,
@@ -13,18 +25,6 @@ import {
 import TokenUsageCard from '@/components/block/settings/billing/token-usage-card'
 import { useMailAccounts } from '@/components/layout/mail/mail-panel'
 import OrganizationSwitcher from '@/components/layout/organization/organization-switcher'
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarFooter,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
-  SidebarHeader,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-} from '@/components/ui/sidebar'
 import { SOON_BUTTON } from '@/data/sidebar-menu'
 import { COMMUNITY } from '@/lib/constants/edition'
 

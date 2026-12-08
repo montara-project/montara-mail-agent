@@ -1,12 +1,12 @@
+import { axiosErrorMessage } from '@montara-mail/shared/lib/axios-error'
+import { cn } from '@montara-mail/shared/lib/utils'
+import { Skeleton } from '@montara-mail/shared/ui/skeleton'
 import { useQuery } from '@tanstack/react-query'
 import { CircleAlert, CircleCheck, Mail, ShieldAlert, type LucideIcon } from 'lucide-react'
 
 import { useMailAccounts } from '@/components/layout/mail/mail-panel'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useActiveOrganization } from '@/hooks/use-active-organization'
-import { axiosErrorMessage } from '@/lib/api/axios-error'
 import { queries } from '@/lib/api/queries'
-import { cn } from '@/lib/utils'
 
 /** One stat: label with its icon, the number, and a note under it in the faint ink. */
 function StatCard({

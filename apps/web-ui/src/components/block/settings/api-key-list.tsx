@@ -1,3 +1,19 @@
+import { parseDto } from '@montara-mail/shared/dtos'
+import { useAppForm } from '@montara-mail/shared/hooks'
+import { toastAxiosError } from '@montara-mail/shared/lib/axios-error'
+import { isPast, timeAgo } from '@montara-mail/shared/lib/date'
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@montara-mail/shared/ui/alert-dialog'
+import { Badge } from '@montara-mail/shared/ui/badge'
+import { Button } from '@montara-mail/shared/ui/button'
+import { FieldDescription } from '@montara-mail/shared/ui/field'
+import { Skeleton } from '@montara-mail/shared/ui/skeleton'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Copy, KeyRound, Link, Plug, Plus, Trash2 } from 'lucide-react'
 import React from 'react'
@@ -10,22 +26,7 @@ import SectionHeading from '@/components/block/common/section-heading'
 import { SettingsCard, SettingsPage } from '@/components/block/common/settings-card'
 import SimpleAlertDialog from '@/components/block/common/simple-alert-dialog'
 import SimpleAlertScrollableDialogForm from '@/components/block/common/simple-alert-scrollable-dialog-form'
-import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { FieldDescription } from '@/components/ui/field'
-import { Skeleton } from '@/components/ui/skeleton'
-import { useAppForm } from '@/hooks/form'
 import { useActiveOrganization } from '@/hooks/use-active-organization'
-import { toastAxiosError } from '@/lib/api/axios-error'
-import { parseDto } from '@/lib/api/dtos/parse'
 import {
   API_KEY_LIFETIMES,
   APIKeySchema,
@@ -33,7 +34,6 @@ import {
 } from '@/lib/api/dtos/settings/api-key/schema'
 import { queries } from '@/lib/api/queries'
 import { MCP_ENDPOINT } from '@/lib/constants/mcp'
-import { isPast, timeAgo } from '@/lib/date'
 
 const LIFETIME_OPTIONS = API_KEY_LIFETIMES.map((days) => ({
   value: days,

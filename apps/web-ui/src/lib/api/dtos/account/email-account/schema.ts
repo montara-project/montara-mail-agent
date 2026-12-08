@@ -1,6 +1,5 @@
+import { requiredString } from '@montara-mail/shared/lib/validation'
 import z from 'zod'
-
-import { requiredString } from '@/lib/validation'
 
 export const EmailAccountFormSchema = z.object({
   email: requiredString('email').regex(/^[^@\s]+@[^@\s]+$/, 'The email must be a valid address.'),

@@ -1,4 +1,4 @@
-import type { ISO8601DateString } from '@/types/time'
+import type { ISO8601DateString } from '@montara-mail/shared/types/time'
 
 /** Authula user, as returned inside GET /me and the sign-in body. */
 export interface User {
@@ -17,12 +17,12 @@ export interface User {
   } | null
 }
 
-/** GET /api/v1/auth/me. Authula answers unwrapped, without the {data} envelope. */
+/** GET /v1/auth/me. Authula answers unwrapped, without the {data} envelope. */
 export interface MeData {
   user: User
 }
 
-/** POST /api/v1/auth/email-password/sign-in, with the tokens the server adds. */
+/** POST /v1/auth/email-password/sign-in, with the tokens the server adds. */
 export interface SignInData extends MeData {
   access_token: string
   refresh_token: string
@@ -30,14 +30,14 @@ export interface SignInData extends MeData {
   expires_in: number
 }
 
-/** POST /api/v1/auth/token/refresh. */
+/** POST /v1/auth/token/refresh. */
 export interface RefreshData {
   access_token: string
   refresh_token: string
 }
 
 /**
- * POST /api/v1/auth/token: a token pair for the caller's session cookie, the
+ * POST /v1/auth/token: a token pair for the caller's session cookie, the
  * answer an OAuth sign-in trades for after the consent redirect. Authula adds
  * the same fields a sign-in body carries, minus the user.
  */
@@ -48,12 +48,12 @@ export interface TokenPairData {
   expires_in: number
 }
 
-/** GET /api/v1/auth/oauth2/authorize/{google,microsoft,oidc}. Authula answers unwrapped. */
+/** GET /v1/auth/oauth2/authorize/{google,microsoft,oidc}. Authula answers unwrapped. */
 export interface OAuthAuthUrl {
   auth_url: string
 }
 
-/** GET /api/v1/oauth-providers: the providers whose OAuth client is configured. */
+/** GET /v1/oauth-providers: the providers whose OAuth client is configured. */
 export interface OAuthProviders {
   /** "Login with" buttons. */
   sign_in: ('google' | 'microsoft' | 'oidc')[]
@@ -73,7 +73,7 @@ export interface TOTPRedirect {
   totp_redirect: true
 }
 
-/** GET /api/v1/me/security. */
+/** GET /v1/me/security. */
 export interface UserSecurity {
   /** False for a user who only signs in with Google, Microsoft or a magic link. */
   has_password: boolean
@@ -90,7 +90,7 @@ export interface UserSecurity {
   super_user: boolean
 }
 
-/** A place the user is signed in (GET /api/v1/me/sessions). */
+/** A place the user is signed in (GET /v1/me/sessions). */
 export interface Session {
   id: string
   ip_address: string | null
@@ -104,7 +104,7 @@ export interface Session {
   current: boolean
 }
 
-/** A passkey the user signs in with (GET /api/v1/me/passkeys); never its key. */
+/** A passkey the user signs in with (GET /v1/me/passkeys); never its key. */
 export interface Passkey {
   id: string
   name: string
@@ -112,7 +112,7 @@ export interface Passkey {
   last_used_at: ISO8601DateString | null
 }
 
-/** POST /api/v1/auth/totp/enable: on once a first code is verified. */
+/** POST /v1/auth/totp/enable: on once a first code is verified. */
 export interface TOTPSetup {
   totp_uri: string
   backup_codes: string[]

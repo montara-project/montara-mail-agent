@@ -4,7 +4,7 @@ import { COMMUNITY } from '@/lib/constants/edition'
 import { clearAuthTokens } from '../auth/token-storage'
 
 /** The server this browser uses until the Community Edition picks another one. */
-export const DEFAULT_SERVER_URL = env.VITE_API_URL
+export const DEFAULT_SERVER_URL = env.API_URL
 
 const STORAGE_KEY = 'montara.server_url'
 

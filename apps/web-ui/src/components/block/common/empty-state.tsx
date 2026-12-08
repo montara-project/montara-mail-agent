@@ -1,7 +1,12 @@
+import { cn } from '@montara-mail/shared/lib/utils'
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@montara-mail/shared/ui/empty'
 import { Construction, type LucideIcon } from 'lucide-react'
-
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
-import { cn } from '@/lib/utils'
 
 interface EmptyStateProps {
   title: string

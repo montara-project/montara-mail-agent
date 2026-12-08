@@ -1,3 +1,23 @@
+import { axiosErrorMessage, toastProgress } from '@montara-mail/shared/lib/axios-error'
+import { cn } from '@montara-mail/shared/lib/utils'
+import { Button } from '@montara-mail/shared/ui/button'
+import { Checkbox } from '@montara-mail/shared/ui/checkbox'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from '@montara-mail/shared/ui/dropdown-menu'
+import { Pagination, PaginationContent, PaginationItem } from '@montara-mail/shared/ui/pagination'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@montara-mail/shared/ui/select'
+import { Skeleton } from '@montara-mail/shared/ui/skeleton'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import {
@@ -34,29 +54,9 @@ import {
   useMailFolder,
   useSplitInbox,
 } from '@/components/layout/mail/mail-panel'
-import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import { Pagination, PaginationContent, PaginationItem } from '@/components/ui/pagination'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useActiveOrganization } from '@/hooks/use-active-organization'
 import { useHideEmails } from '@/hooks/use-hide-emails'
-import { axiosErrorMessage, toastProgress } from '@/lib/api/axios-error'
 import { queries } from '@/lib/api/queries'
-import { cn } from '@/lib/utils'
 
 /** The page sizes the list offers; the server caps a page at 100. */
 const PAGE_SIZES = [10, 25, 50, 100] as const

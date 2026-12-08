@@ -1,28 +1,29 @@
+import type { PromptCommand } from '@montara-mail/shared/ui/prompt-bar'
+
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
+import { axiosErrorMessage } from '@montara-mail/shared/lib/axios-error'
+import { Button } from '@montara-mail/shared/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@montara-mail/shared/ui/dropdown-menu'
+import PromptBar from '@montara-mail/shared/ui/prompt-bar'
+import StreamingText from '@montara-mail/shared/ui/streaming-text'
+import ThinkingState from '@montara-mail/shared/ui/thinking-state'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { $getRoot } from 'lexical'
 import { ChevronDown, RotateCcw, Sparkles, Wand2, X } from 'lucide-react'
 import React from 'react'
 
-import type { PromptCommand } from '@/components/ui/prompt-bar'
 import type { Models } from '@/lib/api/models'
 import type { ReplyTone } from '@/lib/api/services/types/mail'
 
 import Hint from '@/components/block/common/hint'
 import { useEnabledSkills } from '@/components/block/mail/skill-menu'
 import { SKILL_ICONS } from '@/components/block/skill/skill-list'
-import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import PromptBar from '@/components/ui/prompt-bar'
-import StreamingText from '@/components/ui/streaming-text'
-import ThinkingState from '@/components/ui/thinking-state'
 import { useActiveAgentBot } from '@/hooks/use-active-agent-bot'
-import { axiosErrorMessage } from '@/lib/api/axios-error'
 import { queries } from '@/lib/api/queries'
 
 /** The tones Translate reply offers, in its menu's order. */

@@ -1,10 +1,10 @@
+import { axiosErrorMessage } from '@montara-mail/shared/lib/axios-error'
+import { Field, FieldDescription, FieldLabel } from '@montara-mail/shared/ui/field'
+import { Input } from '@montara-mail/shared/ui/input'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { toast } from 'sonner'
 
-import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
-import { axiosErrorMessage } from '@/lib/api/axios-error'
 import { queries } from '@/lib/api/queries'
 import { signOut } from '@/lib/auth/email-auth'
 import { getQueryClient } from '@/lib/providers/react-query'
@@ -44,7 +44,7 @@ export function ConfirmPasswordField({
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
-      <FieldDescription>Confirm it's you before adding a new way to sign in.</FieldDescription>
+      <FieldDescription>Confirm it's you before changing how you sign in.</FieldDescription>
     </Field>
   )
 }

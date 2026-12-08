@@ -4,8 +4,8 @@ import { api } from '../client-fetch'
 import { withAttachments } from '../dtos/mail/attachments'
 
 const organizationPath = (organizationId: string) =>
-  `/api/v1/organizations/${organizationId}/email-accounts`
-const path = '/api/v1/email-accounts'
+  `/v1/organizations/${organizationId}/email-accounts`
+const path = '/v1/email-accounts'
 
 const resources = (): EmailAccountResources => ({
   list: (organizationId) => api.get(organizationPath(organizationId)),
@@ -16,9 +16,10 @@ const resources = (): EmailAccountResources => ({
   send: (id, { attachments, ...body }) =>
     api.post(`${path}/${id}/send`, withAttachments(body, attachments)),
   mails: (id, params) => api.get(`${path}/${id}/mails`, { params }),
-  oauthFinish: (provider, body) => api.post(`${path}/oauth/${provider}/finish`, body),
+  oauthFinish: (provider, body) =>
+    api.post(`${path}/oauth/${encodeURIComponent(provider)}/finish`, body),
   oauthConnect: (organizationId, provider) =>
-    api.post(`${organizationPath(organizationId)}/oauth/${provider}`),
+    api.post(`${organizationPath(organizationId)}/oauth/${encodeURIComponent(provider)}`),
 })
 
 export const emailAccountServices = resources()

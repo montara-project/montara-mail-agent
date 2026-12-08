@@ -1,6 +1,4 @@
-import { Loader2 } from 'lucide-react'
-import React, { useMemo } from 'react'
-
+import { cn } from '@montara-mail/shared/lib/utils'
 import {
   AlertDialog,
   AlertDialogContent,
@@ -8,10 +6,11 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
-import { Button } from '@/components/ui/button'
-import { Separator } from '@/components/ui/separator'
-import { cn } from '@/lib/utils'
+} from '@montara-mail/shared/ui/alert-dialog'
+import { Button } from '@montara-mail/shared/ui/button'
+import { Separator } from '@montara-mail/shared/ui/separator'
+import { Loader2 } from 'lucide-react'
+import React, { useMemo } from 'react'
 
 interface SimpleAlertScrollableDialogFormProps {
   open: boolean

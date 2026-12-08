@@ -1,3 +1,9 @@
+import { toastAxiosError } from '@montara-mail/shared/lib/axios-error'
+import { timeAgo } from '@montara-mail/shared/lib/date'
+import { describeUserAgent as describe } from '@montara-mail/shared/lib/user-agent'
+import { Badge } from '@montara-mail/shared/ui/badge'
+import { Button } from '@montara-mail/shared/ui/button'
+import { Skeleton } from '@montara-mail/shared/ui/skeleton'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { LogOut, Monitor, Smartphone } from 'lucide-react'
 import React from 'react'
@@ -9,13 +15,7 @@ import { PageNav, PageRange, usePaged } from '@/components/block/common/page-nav
 import QueryState from '@/components/block/common/query-state'
 import { SettingsCard } from '@/components/block/common/settings-card'
 import SimpleAlertDialog from '@/components/block/common/simple-alert-dialog'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
-import { toastAxiosError } from '@/lib/api/axios-error'
 import { queries } from '@/lib/api/queries'
-import { timeAgo } from '@/lib/date'
-import { describeUserAgent as describe } from '@/lib/user-agent'
 
 const PAGE_SIZE = 10
 

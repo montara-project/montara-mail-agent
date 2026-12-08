@@ -1,4 +1,4 @@
-import type { AxiosItemResponse, AxiosListResponse } from '@/types/api'
+import type { AxiosItemResponse, AxiosListResponse } from '@montara-mail/shared/types/api'
 
 import type { Models } from '../../models'
 

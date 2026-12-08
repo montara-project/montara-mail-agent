@@ -1,6 +1,5 @@
+import { requiredString } from '@montara-mail/shared/lib/validation'
 import z from 'zod'
-
-import { requiredString } from '@/lib/validation'
 
 /** The scope value of a key that reaches every organization; any other is an organization id. */
 export const GLOBAL_SCOPE = 'global'

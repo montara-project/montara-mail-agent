@@ -1,16 +1,17 @@
+import type { BaseAbstractForm } from '@montara-mail/shared/types/form'
+
+import { parseDto } from '@montara-mail/shared/dtos'
+import { useAppForm } from '@montara-mail/shared/hooks'
+import { toastAxiosError } from '@montara-mail/shared/lib/axios-error'
+import { Field, FieldLabel } from '@montara-mail/shared/ui/field'
+import { Switch } from '@montara-mail/shared/ui/switch'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
 import type { Models } from '@/lib/api/models'
-import type { BaseAbstractForm } from '@/types/form'
 
 import SimpleAlertScrollableDialogForm from '@/components/block/common/simple-alert-scrollable-dialog-form'
-import { Field, FieldLabel } from '@/components/ui/field'
-import { Switch } from '@/components/ui/switch'
-import { useAppForm } from '@/hooks/form'
-import { toastAxiosError } from '@/lib/api/axios-error'
 import { AgentSkillFormSchema, type AgentSkillFormDto } from '@/lib/api/dtos/agent-skill/schema'
-import { parseDto } from '@/lib/api/dtos/parse'
 import { queries } from '@/lib/api/queries'
 
 import { botOptions, fromBotSelect, PICKED_BOT, toBotSelect } from './skill-bot'

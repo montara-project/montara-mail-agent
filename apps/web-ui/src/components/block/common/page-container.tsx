@@ -1,4 +1,4 @@
-import { cn } from '@/lib/utils'
+import { cn } from '@montara-mail/shared/lib/utils'
 
 /**
  * The outer column of the Control Center routes. One shrinkable column, so wide content scrolls inside its

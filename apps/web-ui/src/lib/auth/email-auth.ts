@@ -1,9 +1,10 @@
+import { throwAxiosError } from '@montara-mail/shared/lib/axios-error'
+
 import { clearActiveOrganization } from '@/hooks/use-active-organization'
 
 import type { SignInData, TokenPairData, TOTPRedirect } from '../api/models/user'
 import type { TOTPVerifyBody } from '../api/services/types/auth'
 
-import { throwAxiosError } from '../api/axios-error'
 import { services } from '../api/services'
 import { clearAuthTokens, setAuthTokens } from './token-storage'
 
@@ -29,7 +30,7 @@ export function storeSignIn(payload?: SignInData | TokenPairData) {
 }
 
 /**
- * Authenticate against the Go API (VITE_API_URL) with email + password.
+ * Authenticate against the Go API (API_URL) with email + password.
  * On success the returned tokens are stored and attached to subsequent API requests
  * by the axios interceptor in `client-fetch.ts`. A user with two-factor
  * sign-in gets no tokens yet: the answer is `{ totp_redirect: true }`, and

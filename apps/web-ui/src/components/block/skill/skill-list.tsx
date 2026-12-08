@@ -1,3 +1,15 @@
+import { axiosErrorMessage, toastAxiosError } from '@montara-mail/shared/lib/axios-error'
+import { Badge } from '@montara-mail/shared/ui/badge'
+import { Button } from '@montara-mail/shared/ui/button'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@montara-mail/shared/ui/select'
+import { Skeleton } from '@montara-mail/shared/ui/skeleton'
+import { Switch } from '@montara-mail/shared/ui/switch'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import {
   Construction,
@@ -25,18 +37,6 @@ import type { Models } from '@/lib/api/models'
 import SectionHeading from '@/components/block/common/section-heading'
 import { SettingsCard, SettingsPage } from '@/components/block/common/settings-card'
 import SimpleAlertDialog from '@/components/block/common/simple-alert-dialog'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Switch } from '@/components/ui/switch'
-import { axiosErrorMessage, toastAxiosError } from '@/lib/api/axios-error'
 import { queries } from '@/lib/api/queries'
 
 import { botOptions, fromBotSelect, toBotSelect } from './skill-bot'
@@ -217,12 +217,15 @@ function CustomSkillRow({
         confirmText="Delete"
         variant="destructive"
       />
-      <EditSkillForm
-        organizationId={organizationId}
-        open={openEdit}
-        onOpenChange={setOpenEdit}
-        record={skill}
-      />
+      {/* Mounted only while open, so its form starts from the current record. */}
+      {openEdit && (
+        <EditSkillForm
+          organizationId={organizationId}
+          open={openEdit}
+          onOpenChange={setOpenEdit}
+          record={skill}
+        />
+      )}
     </li>
   )
 }

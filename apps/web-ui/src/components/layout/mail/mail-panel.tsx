@@ -1,3 +1,18 @@
+import { cn } from '@montara-mail/shared/lib/utils'
+import { Button } from '@montara-mail/shared/ui/button'
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuBadge,
+  SidebarMenuButton,
+  SidebarMenuItem,
+} from '@montara-mail/shared/ui/sidebar'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import {
@@ -21,25 +36,10 @@ import { ProviderIcon } from '@/components/block/account/connector-list'
 import ComposeSheet from '@/components/block/mail/compose-sheet'
 import TokenUsageCard from '@/components/block/settings/billing/token-usage-card'
 import OrganizationSwitcher from '@/components/layout/organization/organization-switcher'
-import { Button } from '@/components/ui/button'
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarFooter,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
-  SidebarHeader,
-  SidebarMenu,
-  SidebarMenuBadge,
-  SidebarMenuButton,
-  SidebarMenuItem,
-} from '@/components/ui/sidebar'
 import { useActiveOrganization } from '@/hooks/use-active-organization'
 import { useHideEmails } from '@/hooks/use-hide-emails'
 import { queries } from '@/lib/api/queries'
 import { COMMUNITY } from '@/lib/constants/edition'
-import { cn } from '@/lib/utils'
 
 import { IMPORTANCE_LABELS } from './mail-data'
 
@@ -281,6 +281,23 @@ function UpgradeBanner() {
   )
 }
 
+function resolveCountedAccounts(
+  account: Models.EmailAccount | undefined,
+  accounts: Models.EmailAccount[] | undefined,
+  split: boolean | undefined
+): Models.EmailAccount[] {
+  if (account) return [account]
+  if (split === false) return accounts ?? []
+  return []
+}
+
+function folderBadgeCount(accounts: Models.EmailAccount[], folder: Models.MailFolder): number {
+  return accounts.reduce((sum, item) => {
+    const count = folder === 'inbox' ? item.unread : (item.folder_counts?.[folder] ?? 0)
+    return sum + count
+  }, 0)
+}
+
 export default function MailPanel() {
   const folder = useMailFolder()
   const account = useMailAccount()
@@ -292,12 +309,8 @@ export default function MailPanel() {
   const { agent } = useSearch({ strict: false })
   const position = useAgentPanelPosition()
   // The open account's counts, or in the global inbox every account's.
-  const counted = account ? [account] : split === false ? (accounts ?? []) : []
-  const badge = (id: Models.MailFolder) =>
-    counted.reduce(
-      (sum, item) => sum + (id === 'inbox' ? item.unread : (item.folder_counts?.[id] ?? 0)),
-      0
-    )
+  const counted = resolveCountedAccounts(account, accounts, split)
+  const badge = (id: Models.MailFolder) => folderBadgeCount(counted, id)
 
   return (
     <Sidebar collapsible="none" className="hidden flex-1 md:flex">

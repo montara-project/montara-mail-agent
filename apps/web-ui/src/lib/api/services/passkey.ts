@@ -2,7 +2,7 @@ import type { PasskeyResources } from './types/passkey'
 
 import { api } from '../client-fetch'
 
-const path = '/api/v1/me/passkeys'
+const path = '/v1/me/passkeys'
 
 const resources = (): PasskeyResources => ({
   list: () => api.get(path),

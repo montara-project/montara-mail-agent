@@ -1,0 +1,275 @@
+:root {
+  --background: #fafafa;
+  --foreground: #18181b;
+  --card: #ffffff;
+  --card-foreground: #18181b;
+  --popover: #ffffff;
+  --popover-foreground: #18181b;
+  --primary: #18181b;
+  --primary-foreground: #fafafa;
+  --secondary: #18181b0f;
+  --secondary-foreground: #18181b;
+  --muted: #18181b08;
+  --muted-foreground: #52525b;
+  --accent: #18181b0f;
+  --accent-foreground: #18181b;
+  /* Skeleton pulse stays neutral: palettes override --accent, which the
+     Skeleton used to inherit. */
+  --skeleton: #18181b0d;
+  --destructive: #dc2626;
+  --destructive-foreground: #fafafa;
+  --border: #18181b1a;
+  --input: #18181b26;
+  --ring: #7c7cff;
+  --radius: 0.875rem;
+  --sidebar-background: #fafafa;
+  --sidebar-foreground: #18181b;
+  --sidebar-primary: #18181b;
+  --sidebar-primary-foreground: #fafafa;
+  --sidebar-accent: #18181b0f;
+  --sidebar-accent-foreground: #18181b;
+  --sidebar-border: #18181b1a;
+  --sidebar-ring: #7c7cff;
+}
+
+/* The approved dark redesign palette, applied when next-themes adds .dark. */
+.dark {
+  --background: #0a0a0a;
+  --foreground: #fafafa;
+  --card: #18181b;
+  --card-foreground: #fafafa;
+  --popover: #1f1f23;
+  --popover-foreground: #fafafa;
+  --primary: #fafafa;
+  --primary-foreground: #0a0a0a;
+  --secondary: #ffffff14;
+  --secondary-foreground: #fafafa;
+  --muted: #ffffff08;
+  --muted-foreground: #a1a1a1;
+  --accent: #ffffff14;
+  --accent-foreground: #fafafa;
+  --skeleton: #ffffff0d;
+  --destructive: #ef4444;
+  --destructive-foreground: #fafafa;
+  --border: #ffffff1a;
+  --input: #ffffff26;
+  --ring: #7c7cff;
+  --sidebar-background: #0a0a0a;
+  --sidebar-foreground: #fafafa;
+  --sidebar-primary: #fafafa;
+  --sidebar-primary-foreground: #0a0a0a;
+  --sidebar-accent: #ffffff14;
+  --sidebar-accent-foreground: #fafafa;
+  --sidebar-border: #ffffff1a;
+  --sidebar-ring: #7c7cff;
+}
+
+/* AI surface tokens (the prompt bar, thinking trace and streamed answers),
+   mapped onto the theme so light, dark and the brand palettes carry over.
+   ink is text from strongest to faintest; the AI accent is the app's violet. */
+:root {
+  --ink: var(--foreground);
+  --ink-2: var(--muted-foreground);
+  --ink-3: #71717a;
+  --canvas: var(--background);
+  --surface: var(--card);
+  --inset: var(--muted);
+  --field: var(--muted);
+  --line: var(--border);
+  --line-strong: var(--input);
+  --hover: var(--accent);
+  --hover-2: #18181b0d;
+  --accent-ink: #7c7cff;
+  --accent-tint: #7c7cff1f;
+  --accent-soft: #6d28d9;
+  --danger-soft: #dc2626;
+  --ink-strong: #3f3f46;
+  --ink-faint: #71717a;
+  /* Mail importance labels: their own hues (red = important, gray = low
+     priority, amber = broadcast), so violet means only the AI. The light
+     values are text-safe on white surfaces; .dark re-brightens for dark. */
+  --label-important: #b91c1c;
+  --label-low-priority: #52525b;
+  --label-broadcast: #92400e;
+  --success: #22c55e;
+  --warning: #f59e0b;
+  --info: #2c8bef;
+  --success-text: #15803d;
+  --warning-text: #a16207;
+  /* Ink pair for text on the soft success/warning/destructive 
+     tints, where --*-text falls short of AA. */
+  --success-ink: #166534;
+  --warning-ink: #854d0e;
+  --danger-ink: #b91c1c;
+  /* Provider brand colors: logo tile, badge and status only — never on primary actions. */
+  --brand-gmail: #ea4335;
+  --brand-outlook: #2c8bef;
+  --brand-proton: #6d4aff;
+  --brand-yahoo: #5f01d1;
+  --brand-icloud: #3693f3;
+}
+
+.dark {
+  --hover-2: #ffffff0d;
+  --accent-soft: #c7c7ff;
+  --danger-soft: #f87171;
+  --ink-3: #8b8b94;
+  --ink-strong: #e4e4e7;
+  --ink-faint: #8b8b94;
+  /* The light label values are tuned for white surfaces; dark surfaces get
+     the bright hues back, which pass AA against the dark tints. */
+  --label-important: #ef4444;
+  --label-low-priority: #a1a1a1;
+  --label-broadcast: #f59e0b;
+  --success-text: #22c55e;
+  --warning-text: #f59e0b;
+  --success-ink: #22c55e;
+  --warning-ink: #f59e0b;
+  --danger-ink: #f87171;
+}
+
+@theme inline {
+  --font-mono: 'JetBrains Mono Variable', monospace;
+  --font-sans: 'Nunito Sans Variable', sans-serif;
+
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-ink-strong: var(--ink-strong);
+  --color-ink-faint: var(--ink-faint);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger-soft: var(--danger-soft);
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-inset: var(--inset);
+  --color-field: var(--field);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-hover: var(--hover);
+  --color-hover-2: var(--hover-2);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-tint: var(--accent-tint);
+  --color-label-important: var(--label-important);
+  --color-label-low-priority: var(--label-low-priority);
+  --color-label-broadcast: var(--label-broadcast);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-success-text: var(--success-text);
+  --color-warning-text: var(--warning-text);
+  --color-success-ink: var(--success-ink);
+  --color-warning-ink: var(--warning-ink);
+  --color-danger-ink: var(--danger-ink);
+  --color-info: var(--info);
+  --color-brand-gmail: var(--brand-gmail);
+  --color-brand-outlook: var(--brand-outlook);
+  --color-brand-proton: var(--brand-proton);
+  --color-brand-yahoo: var(--brand-yahoo);
+  --color-brand-icloud: var(--brand-icloud);
+  --shadow-hairline: 0 0 0 0.0625rem var(--line);
+  --shadow-card: 0 0.0625rem 0.125rem oklch(0 0 0 / 5%), 0 0 0 0.0625rem var(--line);
+  --shadow-raised: 0 0.625rem 1.75rem -0.5rem oklch(0 0 0 / 22%), 0 0 0 0.0625rem var(--line);
+  --radius-control: 0.5625rem;
+  --radius-chip: 0.375rem;
+  --radius-tag: 0.3125rem;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-skeleton: var(--skeleton);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar-background);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5625rem;
+  --radius-lg: var(--radius);
+  --radius-xl: 1.125rem;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    /* Thin scrollbar on a transparent track, faint until its container is hovered. */
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  *:hover {
+    scrollbar-color: color-mix(in oklch, var(--muted-foreground) 50%, transparent) transparent;
+  }
+  body {
+    @apply bg-background text-foreground;
+    margin: 0;
+    min-height: 100vh;
+  }
+}
+
+/* Wider windows scale the whole UI: every rem — type, spacing, controls —
+   grows together, the same trade the OS display scale makes. Percentages, so
+   a user's larger browser font preference still wins. */
+@media (min-width: 1440px) {
+  html {
+    font-size: 106.25%; /* ≈17px */
+  }
+}
+@media (min-width: 1920px) {
+  html {
+    font-size: 112.5%; /* ≈18px */
+  }
+}
+@media (min-width: 2560px) {
+  html {
+    font-size: 118.75%; /* ≈19px */
+  }
+}
+@media (min-width: 3200px) {
+  html {
+    font-size: 125%; /* ≈20px */
+  }
+}
+
+/* Motion for the AI surfaces; each is off under reduced motion. */
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(0.25rem);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(0.25rem);
+  }
+}
+@keyframes shimmer-text {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}

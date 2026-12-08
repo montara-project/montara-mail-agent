@@ -1,4 +1,4 @@
-import { Badge } from '@/components/ui/badge'
+import { Badge } from '@montara-mail/shared/ui/badge'
 
 type TopupStatus = 'pending' | 'paid' | 'expired' | 'failed'
 

@@ -24,11 +24,24 @@ import {
   wasWithinLimit,
 } from './file-size-rules.ts'
 
-const staged = gitPaths(['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z'])
+const raw = gitPaths(['diff', '--cached', '--name-status', '--diff-filter=ACMR', '-z'])
+const staged: { file: string; prev: string }[] = []
+
+for (let i = 0; i < raw.length;) {
+  const status = raw[i++]
+  if (status.startsWith('R') || status.startsWith('C')) {
+    const prev = raw[i++]
+    const file = raw[i++]
+    if (file) staged.push({ file, prev })
+  } else {
+    const file = raw[i++]
+    if (file) staged.push({ file, prev: file })
+  }
+}
 
 const tooBig: { file: string; tokens: number }[] = []
 
-for (const file of staged) {
+for (const { file, prev } of staged) {
   if (isIgnored(file)) {
     continue
   }
@@ -36,7 +49,7 @@ for (const file of staged) {
   const tokens = tokensOf(`:${file}`)
 
   // A file already over the limit in either merge parent predates this commit.
-  if (tokens > MAX_TOKENS && wasWithinLimit(file)) {
+  if (tokens > MAX_TOKENS && wasWithinLimit(prev)) {
     tooBig.push({ file, tokens })
   }
 }
