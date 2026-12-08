@@ -66,7 +66,7 @@ cp apps/web-ui/.env.example apps/web-ui/.env
 
 pnpm dev            # every app in parallel
 pnpm dev:api     # API on :8080 (make run, reads apps/api/.env)
-pnpm dev:web-ui     # web app on :3000, proxies /api to :8080
+pnpm dev:web-ui     # web app on :3000, talks to API_URL (default :8080)
 pnpm dev:main-web   # marketing site
 pnpm dev:docs       # docs on :3001
 ```

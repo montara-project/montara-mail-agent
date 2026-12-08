@@ -5,8 +5,8 @@
 #   app.montaramail.web.id  -> montara-mail-web:3000
 #
 # Required env (see .env.deploy.example): APP_SECRET, POSTGRES_PASSWORD,
-# SUPER_USER, AUTH_BASE_URL. The SPA API origin is baked in at build time via
-# VITE_API_URL; the SPA origin must appear in CORS_ALLOWED_ORIGINS.
+# SUPER_USER, AUTH_BASE_URL. The SPA API origin is read from API_URL at runtime;
+# the SPA origin must appear in CORS_ALLOWED_ORIGINS.
 
 services:
   montara-mail-postgres:
@@ -83,12 +83,13 @@ services:
       dockerfile: apps/web-ui/deploy/Dockerfile
       args:
         EDITION: ${EDITION:-cloud}
-        VITE_API_URL: ${VITE_API_URL:-https://api.montaramail.web.id}
         VITE_APP_NAME: ${VITE_APP_NAME:-Montara Mail}
     container_name: montara-mail-web
     restart: unless-stopped
     depends_on:
       - montara-mail-api
+    environment:
+      API_URL: ${API_URL:-https://api.montaramail.web.id}
     expose:
       - '3000'
 

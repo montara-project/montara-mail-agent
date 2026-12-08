@@ -19,7 +19,7 @@ const TIME_OUT = 5 * 60_000 // 5 minutes
 /**
  * The one axios instance every service uses. The access token issued at
  * sign-in is kept by `token-storage.ts` and sent as a Bearer header, so the API
- * may live on another origin (the chosen server) as well as behind the Vite proxy.
+ * can live on any origin configured via `API_URL` (or the chosen server).
  */
 export const api = axios.create({
   baseURL: SERVER_URL,

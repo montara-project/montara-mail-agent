@@ -4,7 +4,8 @@
 # workspace (packages/shared) and the root lockfile:
 #   docker build -f apps/web-ui/deploy/Dockerfile \
 #     --build-arg EDITION=cloud \
-#     --build-arg VITE_API_URL=https://api.montaramail.web.id .
+#     --build-arg API_URL=https://api.montaramail.web.id .
+# API_URL can also be overridden at container startup via -e API_URL=...
 
 FROM oven/bun:1.4.4-alpine AS build
 WORKDIR /src
@@ -24,19 +25,22 @@ RUN --mount=type=cache,target=/root/.bun/install/cache \
 COPY packages/shared packages/shared
 COPY apps/web-ui apps/web-ui
 
-# Vite inlines VITE_* into the public bundle: never pass secrets here.
-# VITE_API_URL is the standalone API origin the browser calls (cross-origin).
+# Vite inlines VITE_* (and API_URL) into the public bundle: never pass secrets here.
+# API_URL is the standalone API origin the browser calls (cross-origin); it can
+# also be overridden at container startup via the API_URL environment variable.
 ARG EDITION=cloud
 ARG VITE_APP_NAME="Montara Mail"
-ARG VITE_API_URL=""
+ARG API_URL=""
 ENV VITE_EDITION=$EDITION \
     VITE_APP_NAME=$VITE_APP_NAME \
-    VITE_API_URL=$VITE_API_URL
+    API_URL=$API_URL
 RUN bun run --filter @montara-mail/web-ui build && test -f apps/web-ui/dist/index.html
 
 # Static files only, as a non-root user on port 3000.
 FROM nginxinc/nginx-unprivileged:1.29-alpine
+ENV API_URL=""
 COPY apps/web-ui/deploy/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --chmod=755 apps/web-ui/deploy/40-env.sh /docker-entrypoint.d/40-env.sh
 COPY --from=build /src/apps/web-ui/dist /usr/share/nginx/html
 
 EXPOSE 3000

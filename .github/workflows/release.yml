@@ -100,11 +100,11 @@ jobs:
           platforms: ${{ env.PLATFORMS }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          # API reads EDITION; web reads EDITION, VITE_APP_NAME, and VITE_API_URL.
+          # API reads EDITION; web reads EDITION, VITE_APP_NAME, and API_URL.
           build-args: |
             EDITION=${{ matrix.edition }}
             VITE_APP_NAME=${{ vars.VITE_APP_NAME || 'Montara Mail' }}
-            VITE_API_URL=${{ matrix.edition == 'cloud' && (vars.VITE_API_URL || 'https://api.montaramail.web.id') || vars.COMMUNITY_VITE_API_URL || '' }}
+            API_URL=${{ matrix.edition == 'cloud' && (vars.API_URL || 'https://api.montaramail.web.id') || vars.COMMUNITY_API_URL || '' }}
           push: true
           # One cache scope per image, or the builds evict each other.
           cache-from: type=gha,scope=${{ matrix.edition }}-${{ matrix.service }}

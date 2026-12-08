@@ -264,7 +264,7 @@ docker build -f apps/api/deploy/Dockerfile --build-arg EDITION=community -t mont
 | --- | --- | --- |
 | `EDITION` | `cloud` | `cloud` or `community`, for both the Go binary and the web app. |
 | `VITE_APP_NAME` | `Montara Mail` | The name the web app shows. |
-| `VITE_API_URL` | empty | The server a Cloud web app talks to by default. Empty keeps the edition's default; Community always uses its own origin. |
+| `API_URL` | empty | The server the web app talks to by default (can also be overridden at container runtime via `API_URL`). Empty keeps the edition's default; Community always uses its own origin. |
 
 `docker-compose.yml` builds the image from a checkout and runs it with PostgreSQL and a one-shot migration, reading secrets from `apps/api/.env`: `cd apps/api && docker compose up -d --build`.
 
