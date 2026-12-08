@@ -99,6 +99,8 @@ func TestValidateRequestBodyRejectsMalformedInput(t *testing.T) {
 		"broken json":   `{"name":`,
 		"not an object": `[1,2,3]`,
 		"wrong type":    `{"name":"x","offset":1.5}`,
+		// Two keys binding the same field: which one wins depends on order.
+		"folded duplicate": `{"name":"x","offset":1,"Offset":5}`,
 	} {
 		err := runBody(t, body, &intBody{})
 		var ae *apperr.Error
@@ -114,3 +116,17 @@ type intBody struct {
 }
 
 func (intBody) Validate(*validator.MapValidator) {}
+
+// A mixed-case key is validated as the field it binds to, not skipped.
+func TestValidateRequestBodyFoldsKeyCase(t *testing.T) {
+	validationErr(t, runBody(t, `{"Name":""}`, &requiredName{}))
+	if err := runBody(t, `{"Name":"x"}`, &requiredName{}); err != nil {
+		t.Fatalf("mixed-case key that passes the rules: %v", err)
+	}
+}
+
+type requiredName struct {
+	Name string `json:"name"`
+}
+
+func (requiredName) Validate(v *validator.MapValidator) { v.Field("name").Required() }

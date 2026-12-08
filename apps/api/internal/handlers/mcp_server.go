@@ -394,7 +394,11 @@ func (h *mcpServerHandler) TestDraft(c fiber.Ctx) error {
 
 	var saved *models.MCPServer
 	if body.ID != "" {
-		s, err := h.app.Repositories.MCPServer.Get(c.Context(), uuid.MustParse(body.ID))
+		sid, err := uuid.Parse(body.ID)
+		if err != nil {
+			return apperr.New(apperr.KindBadRequest, "invalid MCP server id")
+		}
+		s, err := h.app.Repositories.MCPServer.Get(c.Context(), sid)
 		if err != nil {
 			return err
 		}

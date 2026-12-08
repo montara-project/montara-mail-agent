@@ -17,6 +17,7 @@ export default function SubmitButton({
   label,
   icon: Icon,
   className,
+  disabled,
   ...props
 }: SubmitButtonProps) {
   const form = useFormContext()
@@ -27,8 +28,9 @@ export default function SubmitButton({
       type="submit"
       className={cn('h-10 px-6', className)}
       aria-busy={isSubmitting}
-      disabled={isSubmitting}
       {...props}
+      // A caller's disabled (e.g. !isDirty) never re-enables it mid-submit.
+      disabled={isSubmitting || disabled}
     >
       {isSubmitting ? (
         <Loader2 className="size-4 animate-spin" />

@@ -217,12 +217,15 @@ function CustomSkillRow({
         confirmText="Delete"
         variant="destructive"
       />
-      <EditSkillForm
-        organizationId={organizationId}
-        open={openEdit}
-        onOpenChange={setOpenEdit}
-        record={skill}
-      />
+      {/* Mounted only while open, so its form starts from the current record. */}
+      {openEdit && (
+        <EditSkillForm
+          organizationId={organizationId}
+          open={openEdit}
+          onOpenChange={setOpenEdit}
+          record={skill}
+        />
+      )}
     </li>
   )
 }

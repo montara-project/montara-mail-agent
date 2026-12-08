@@ -3,6 +3,7 @@ package lib
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 
 	"montara-mail-agent/api/internal/lib/apperr"
 	"montara-mail-agent/api/internal/lib/validator"
@@ -56,6 +57,9 @@ func ValidateRequestBody(c fiber.Ctx, obj Validatable) error {
 			return errInvalidBody
 		}
 	}
+	if err := foldKeys(data); err != nil {
+		return err
+	}
 	dropEmpty(data)
 
 	if err := validateDict(obj, data); err != nil {
@@ -69,6 +73,38 @@ func ValidateRequestBody(c fiber.Ctx, obj Validatable) error {
 	// into an integer): that is the client's mistake, not a server error.
 	if err := c.Bind().Body(obj); err != nil {
 		return errInvalidBody
+	}
+	return nil
+}
+
+// foldKeys lowercases the keys the rules see, recursively. The rules match
+// exact (lowercase) keys while encoding/json binds struct fields case-
+// insensitively, so "Organization_Id" must be validated as the
+// organization_id it will bind to. Two keys that fold together are refused:
+// which one binds would depend on their order.
+func foldKeys(v interface{}) error {
+	switch t := v.(type) {
+	case map[string]interface{}:
+		for key, val := range t {
+			if err := foldKeys(val); err != nil {
+				return err
+			}
+			lower := strings.ToLower(key)
+			if lower == key {
+				continue
+			}
+			if _, taken := t[lower]; taken {
+				return errInvalidBody
+			}
+			delete(t, key)
+			t[lower] = val
+		}
+	case []interface{}:
+		for _, val := range t {
+			if err := foldKeys(val); err != nil {
+				return err
+			}
+		}
 	}
 	return nil
 }
@@ -140,6 +176,9 @@ func ValidateJSON(raw []byte, obj Validatable) error {
 		if err := json.Unmarshal(raw, &data); err != nil {
 			return errInvalidBody
 		}
+	}
+	if err := foldKeys(data); err != nil {
+		return err
 	}
 	dropEmpty(data)
 

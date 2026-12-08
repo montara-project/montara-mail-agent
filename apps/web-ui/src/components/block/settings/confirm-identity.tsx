@@ -44,7 +44,7 @@ export function ConfirmPasswordField({
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
-      <FieldDescription>Confirm it's you before adding a new way to sign in.</FieldDescription>
+      <FieldDescription>Confirm it's you before changing how you sign in.</FieldDescription>
     </Field>
   )
 }

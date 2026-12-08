@@ -64,7 +64,10 @@ func (r *LLMProviderRepository) List(ctx context.Context, userID uuid.UUID, all 
 		FROM llm_providers p
 		LEFT JOIN organizations o ON o.id = p.organization_id
 		WHERE $2 OR p.organization_id IS NULL
-			OR p.organization_id IN (SELECT organization_id FROM organization_members WHERE user_id = $1)
+			OR p.organization_id IN (
+				SELECT m.organization_id FROM organization_members m
+				JOIN organizations lo ON lo.id = m.organization_id AND lo.deleted_at IS NULL
+				WHERE m.user_id = $1)
 		ORDER BY p.organization_id NULLS FIRST, o.name`,
 		userID, all,
 	)

@@ -129,3 +129,23 @@ func collectRows[T any](rows *sql.Rows, scan func(rowScanner) (T, error)) ([]T, 
 	}
 	return out, rows.Err()
 }
+
+// TryLock takes a Postgres session advisory lock named key without waiting,
+// so one replica among several does a piece of background work. ok false
+// means another holder has it. The lock lives on one pooled connection, held
+// until release (which also returns the connection to the pool).
+func TryLock(ctx context.Context, db *sql.DB, key string) (release func(), ok bool, err error) {
+	conn, err := db.Conn(ctx)
+	if err != nil {
+		return nil, false, err
+	}
+	if err := conn.QueryRowContext(ctx, `SELECT pg_try_advisory_lock(hashtextextended($1, 0))`, key).Scan(&ok); err != nil || !ok {
+		conn.Close()
+		return nil, false, err
+	}
+	return func() {
+		// Unlock even when the work's context has ended.
+		_, _ = conn.ExecContext(context.WithoutCancel(ctx), `SELECT pg_advisory_unlock(hashtextextended($1, 0))`, key)
+		conn.Close()
+	}, true, nil
+}

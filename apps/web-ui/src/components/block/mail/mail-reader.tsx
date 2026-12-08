@@ -115,12 +115,13 @@ export default function MailReader({
   const [summaryToggled, setSummaryOpen] = React.useState<boolean | null>(null)
   const summaryOpen = summaryToggled ?? !!mail?.summary
   // Asked for on the first open of a mail without one; the server keeps it after that.
-  const summary = useQuery({
-    ...queries.mails.summary(mailId),
-    enabled: summaryOpen && !!mail && !mail.summary,
-  })
   // A skill run with a bot answers its own summary, which the mail does not keep.
   const [skillSummary, setSkillSummary] = React.useState<string>()
+  const summary = useQuery({
+    ...queries.mails.summary(mailId),
+    // A skill's summary already fills the panel: no second, paid summary call.
+    enabled: summaryOpen && !!mail && !mail.summary && !skillSummary,
+  })
   const summaryText = skillSummary ?? mail?.summary ?? summary.data
 
   // Skills: the run in flight, a custom skill's answer, and a reply draft for the composer.

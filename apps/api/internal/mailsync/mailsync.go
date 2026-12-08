@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"net"
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/emersion/go-imap/v2"
@@ -22,6 +23,7 @@ import (
 	"montara-mail-agent/api/internal/lib/mailoauth"
 	"montara-mail-agent/api/internal/mailai"
 	"montara-mail-agent/api/internal/models"
+	"montara-mail-agent/api/internal/repositories"
 )
 
 const (
@@ -29,6 +31,10 @@ const (
 	// runs take everything new, up to perRunLimit.
 	initialSyncLimit = 50
 	perRunLimit      = 200
+	// insertBatch is how many fetched mails pullNew stores at a time.
+	insertBatch = 20
+	// syncWorkers is how many accounts Run syncs at once.
+	syncWorkers = 8
 	// maxMessageBytes caps how much of a message is downloaded; the text
 	// part comes first in almost every message, attachments after it.
 	maxMessageBytes = 512 << 10
@@ -263,25 +269,38 @@ func (s *Syncer) pullNew(ctx context.Context, c *imapclient.Client, account mode
 		return nil
 	}
 
-	msgs, err := c.Fetch(imap.UIDSetNum(uids...), &imap.FetchOptions{
+	// Stream the messages and store them in small batches, so a run holds a
+	// few bodies in memory rather than all of them at once.
+	fetch := c.Fetch(imap.UIDSetNum(uids...), &imap.FetchOptions{
 		UID:          true,
 		Flags:        true,
 		Envelope:     true,
 		InternalDate: true,
 		BodySection:  []*imap.FetchItemBodySection{bodySection},
-	}).Collect()
-	if err != nil {
-		return fmt.Errorf("fetch: %w", err)
-	}
+	})
+	defer fetch.Close()
 
-	mails := make([]models.Mail, 0, len(msgs))
-	for _, msg := range msgs {
+	mails := make([]models.Mail, 0, insertBatch)
+	for data := fetch.Next(); data != nil; data = fetch.Next() {
+		msg, err := data.Collect()
+		if err != nil {
+			return fmt.Errorf("fetch: %w", err)
+		}
 		m := toMail(msg.Envelope, msg.Flags, msg.InternalDate, msg.FindBodySection(bodySection))
 		if m.ID, err = uuid.NewV7(); err != nil {
 			return err
 		}
 		m.EmailAccountID, m.Folder, m.UIDValidity, m.UID = account.ID, folder, sel.UIDValidity, uint32(msg.UID)
 		mails = append(mails, m)
+		if len(mails) == insertBatch {
+			if err := repo.InsertMany(ctx, mails); err != nil {
+				return err
+			}
+			mails = mails[:0]
+		}
+	}
+	if err := fetch.Close(); err != nil {
+		return fmt.Errorf("fetch: %w", err)
 	}
 	return repo.InsertMany(ctx, mails)
 }
@@ -316,8 +335,10 @@ func (s *Syncer) backfill(ctx context.Context, c *imapclient.Client, account mod
 	return repo.MarkNoHTML(ctx, account.ID, folder, missing)
 }
 
-// newUIDs keeps the uids after last, ascending as the server sent them, and
-// only the newest of them when there are too many.
+// newUIDs keeps the uids after last, ascending as the server sent them. When
+// there are too many, a first sync keeps the newest (older history is not
+// wanted); a later one keeps the oldest, so the MaxUID cursor advances
+// without skipping any and the next run picks up the rest.
 func newUIDs(found []imap.UID, last uint32, initial bool) []imap.UID {
 	uids := make([]imap.UID, 0, len(found))
 	for _, uid := range found {
@@ -330,7 +351,11 @@ func newUIDs(found []imap.UID, last uint32, initial bool) []imap.UID {
 		limit = initialSyncLimit
 	}
 	if len(uids) > limit {
-		uids = uids[len(uids)-limit:]
+		if initial {
+			uids = uids[len(uids)-limit:]
+		} else {
+			uids = uids[:limit]
+		}
 	}
 	return uids
 }
@@ -376,9 +401,9 @@ func (s *Syncer) classify(ctx context.Context, account models.EmailAccount) {
 }
 
 // Run syncs every account now and then every interval, until ctx ends.
-// ponytail: one account at a time, and every replica runs it; take a
-// Postgres advisory lock per account once there are several replicas or
-// many accounts.
+// syncWorkers accounts sync at once, so a few slow mailboxes do not hold up
+// the rest; each takes a Postgres advisory lock first, so with several
+// replicas only one syncs a given account at a time.
 func (s *Syncer) Run(ctx context.Context, every time.Duration) {
 	ticker := time.NewTicker(every)
 	defer ticker.Stop()
@@ -388,19 +413,61 @@ func (s *Syncer) Run(ctx context.Context, every time.Duration) {
 		if err != nil && ctx.Err() == nil {
 			s.app.Logger.Error("mail sync: list accounts", "error", err)
 		}
+		queue := make(chan models.EmailAccount)
+		var wg sync.WaitGroup
+		for range s.workers() {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				for account := range queue {
+					s.syncLocked(ctx, account)
+				}
+			}()
+		}
+	feed:
 		for _, account := range accounts {
-			if ctx.Err() != nil {
-				return
-			}
-			if err := s.Sync(ctx, account); err != nil {
-				s.app.Logger.Warn("mail sync failed", "account", account.ID, "error", err)
+			select {
+			case queue <- account:
+			case <-ctx.Done():
+				break feed
 			}
 		}
+		close(queue)
+		wg.Wait()
 
 		select {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
 		}
+	}
+}
+
+// workers is how many accounts sync at once: syncWorkers, but at most a
+// third of the connection pool. Each worker holds one connection for its
+// lock and borrows more to sync, so a pool no bigger than the worker count
+// would leave every worker waiting on a connection, and requests too.
+func (s *Syncer) workers() int {
+	if pool := s.app.DB.Stats().MaxOpenConnections; pool > 0 {
+		return max(1, min(syncWorkers, pool/3))
+	}
+	return syncWorkers
+}
+
+// syncLocked syncs one account unless another replica is syncing it.
+func (s *Syncer) syncLocked(ctx context.Context, account models.EmailAccount) {
+	release, ok, err := repositories.TryLock(ctx, s.app.DB, "mailsync:"+account.ID.String())
+	if err != nil {
+		if ctx.Err() == nil {
+			s.app.Logger.Warn("mail sync: lock account", "account", account.ID, "error", err)
+		}
+		return
+	}
+	if !ok {
+		return
+	}
+	defer release()
+	if err := s.Sync(ctx, account); err != nil {
+		s.app.Logger.Warn("mail sync failed", "account", account.ID, "error", err)
 	}
 }

@@ -127,27 +127,45 @@ func (c *createdUsers) mark(u *authulamodels.User) error {
 	return nil
 }
 
-// take reports whether id was created within createdTTL, and forgets it.
-func (c *createdUsers) take(id string) bool {
+// take reports whether id was created at or after since (and within
+// createdTTL), and forgets it. Passing the OIDC callback's start time keeps
+// the answer to this request: a user who signed up another way a moment
+// before is not mistaken for one the callback just made.
+func (c *createdUsers) take(id string, since time.Time) bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	at, ok := c.ids[id]
 	delete(c.ids, id)
-	return ok && time.Since(at) <= createdTTL
+	return ok && !at.Before(since) && time.Since(at) <= createdTTL
+}
+
+// oidcStartedKey holds, in the request context values, when an OIDC callback
+// began (see markOIDCStart).
+const oidcStartedKey = "montara.oidc_started_at"
+
+// markOIDCStart is a before hook on the OIDC callback: it records when the
+// request began, so the gate counts only users this very request created.
+func markOIDCStart(reqCtx *authulamodels.RequestContext) error {
+	reqCtx.Values[oidcStartedKey] = time.Now()
+	return nil
 }
 
 // oidcGate enforces auto-provisioning and email verification on OIDC sign-in:
 //   - a user the sign-in just created is kept only with autoProvision AND a
 //     verified email; otherwise the user is purged and the sign-in is refused
 //     before any session cookie or token is issued;
-//   - a returning or email-linked user is refused when requireVerified is on
-//     and their email is not verified.
+//   - an email-linked user whose address was unverified claims it: Authula
+//     links an existing address only on a verified provider email, so the
+//     password someone else may have set on it is dropped (claim);
+//   - a returning user is refused when requireVerified is on and their email
+//     is still not verified.
 type oidcGate struct {
 	autoProvision   bool
 	requireVerified bool
-	isNew           func(id string) bool
+	isNew           func(id string, since time.Time) bool
 	user            func(ctx context.Context, id string) (*authulamodels.User, error)
 	remove          func(ctx context.Context, id uuid.UUID) error
+	claim           func(ctx context.Context, id string) error
 }
 
 func (g oidcGate) hook(reqCtx *authulamodels.RequestContext) error {
@@ -161,8 +179,9 @@ func (g oidcGate) hook(reqCtx *authulamodels.RequestContext) error {
 		return err
 	}
 	verified := u != nil && u.EmailVerified
+	started, _ := reqCtx.Values[oidcStartedKey].(time.Time)
 
-	if g.isNew(reqCtx.Actor.ID) {
+	if g.isNew(reqCtx.Actor.ID, started) {
 		if !g.autoProvision || !verified {
 			if err := g.remove(ctx, id); err != nil {
 				return err
@@ -171,6 +190,12 @@ func (g oidcGate) hook(reqCtx *authulamodels.RequestContext) error {
 			return nil
 		}
 		return nil
+	}
+	if !verified && u != nil && g.claim != nil {
+		if err := g.claim(ctx, reqCtx.Actor.ID); err != nil {
+			return err
+		}
+		verified = true
 	}
 	if g.requireVerified && !verified {
 		refuseOIDCSignIn(reqCtx)

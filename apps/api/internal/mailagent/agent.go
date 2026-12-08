@@ -141,8 +141,24 @@ func Run(ctx context.Context, app *app.Application, sync *mailsync.Syncer, s Ses
 		}
 		messages = append(messages, llm.ChatMessage{Role: llm.RoleAssistant, Text: result.Text, Calls: result.ToolCalls})
 
+		// A client that left mid-step still gets every call answered in the
+		// stored history, or the next turn would send calls without results,
+		// which the providers refuse. Stored without the (cancelled) request
+		// context.
+		interrupt := func(rest []llm.ToolCall) {
+			for _, call := range rest {
+				row := models.AgentMessage{
+					ConversationID: s.Conversation.ID,
+					Role:           models.AgentRoleTool,
+					Content:        interruptedResult,
+					ToolName:       call.Name,
+				}
+				_ = repo.InsertMessage(context.WithoutCancel(ctx), &row)
+			}
+		}
+
 		results := make([]llm.ToolResult, 0, len(result.ToolCalls))
-		for _, call := range result.ToolCalls {
+		for i, call := range result.ToolCalls {
 			content, payload := tools.execute(ctx, call)
 			results = append(results, llm.ToolResult{CallID: call.ID, Content: content})
 			row := models.AgentMessage{
@@ -153,15 +169,18 @@ func Run(ctx context.Context, app *app.Application, sync *mailsync.Syncer, s Ses
 				ToolPayload:    payload,
 			}
 			if err := persist(&row); err != nil {
+				interrupt(result.ToolCalls[i:])
 				return written, err
 			}
 			if err := emit(Event{Type: EventTool, Name: call.Name, Text: toolSummary(call.Name, content), Payload: payload}); err != nil {
+				interrupt(result.ToolCalls[i+1:])
 				return written, err
 			}
 			// A proposal is the one tool output the user must act on, so it
 			// rides its own event type.
 			if strings.HasPrefix(call.Name, "propose_") && len(payload) > 0 {
 				if err := emit(Event{Type: EventPendingAction, Name: call.Name, Payload: payload}); err != nil {
+					interrupt(result.ToolCalls[i+1:])
 					return written, err
 				}
 			}
@@ -265,7 +284,35 @@ func chatHistory(rows []models.AgentMessage) []llm.ChatMessage {
 			}
 		}
 	}
-	return messages
+	return answerAllCalls(messages)
+}
+
+// interruptedResult answers a tool call whose result was never stored.
+const interruptedResult = "This tool call was interrupted before it returned a result."
+
+// answerAllCalls gives every assistant tool call a result: a turn cut short
+// (a dropped stream, a failed write) can leave calls unanswered, and the
+// providers refuse a history with tool calls lacking results.
+func answerAllCalls(messages []llm.ChatMessage) []llm.ChatMessage {
+	out := make([]llm.ChatMessage, 0, len(messages))
+	for i, m := range messages {
+		if m.Role == llm.RoleTool && i > 0 && messages[i-1].Role == llm.RoleAssistant {
+			m.Results = fillResults(messages[i-1].Calls, m.Results)
+		}
+		out = append(out, m)
+		if m.Role == llm.RoleAssistant && len(m.Calls) > 0 && (i+1 == len(messages) || messages[i+1].Role != llm.RoleTool) {
+			out = append(out, llm.ChatMessage{Role: llm.RoleTool, Results: fillResults(m.Calls, nil)})
+		}
+	}
+	return out
+}
+
+// fillResults appends an interrupted result for each call past the answered ones.
+func fillResults(calls []llm.ToolCall, results []llm.ToolResult) []llm.ToolResult {
+	for i := len(results); i < len(calls); i++ {
+		results = append(results, llm.ToolResult{CallID: calls[i].ID, Content: interruptedResult})
+	}
+	return results
 }
 
 // toolSummary shrinks a tool result into the one line the client shows while

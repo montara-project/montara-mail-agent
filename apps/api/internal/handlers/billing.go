@@ -200,8 +200,11 @@ func (h *billingHandler) Checkout(c fiber.Ctx) error {
 	returnURL := strings.TrimSuffix(h.app.Config.BorderPay.ReturnURL, "/")
 	payURL, err := borderPayCheckout(c.Context(), h.app, amount, sub.ReferenceID, returnURL)
 	if err != nil {
-		// Nothing to pay at: free the user's one live subscription for a retry.
-		if expireErr := h.app.Repositories.Subscription.ExpirePending(c.Context(), uid, 0); expireErr != nil {
+		// Nothing to pay at: free the user's one live subscription for a
+		// retry, even when the request itself was cancelled.
+		expireCtx, cancel := context.WithTimeout(context.WithoutCancel(c.Context()), 5*time.Second)
+		defer cancel()
+		if expireErr := h.app.Repositories.Subscription.ExpireCheckout(expireCtx, id); expireErr != nil {
 			h.app.Logger.Warn("expire failed checkout", "subscription", id, "error", expireErr)
 		}
 		return err

@@ -229,11 +229,14 @@ func (r *EmailAccountRepository) Stats(ctx context.Context, organizationID uuid.
 
 // CountByUser counts the mailboxes connected across every organization the
 // user belongs to: the free plan caps this per user, not per organization.
+// Mailboxes of a deleted organization don't count: the user can't enter it
+// to disconnect them.
 func (r *EmailAccountRepository) CountByUser(ctx context.Context, userID uuid.UUID) (int, error) {
 	var n int
 	err := r.queryRowContext(ctx, `
 		SELECT count(DISTINCT ea.id) FROM email_accounts ea
 		JOIN organization_members m ON m.organization_id = ea.organization_id
+		JOIN organizations o ON o.id = ea.organization_id AND o.deleted_at IS NULL
 		WHERE m.user_id = $1`,
 		userID,
 	).Scan(&n)

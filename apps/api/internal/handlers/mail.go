@@ -463,7 +463,10 @@ func (h *mailHandler) Bulk(c fiber.Ctx) error {
 	seen := map[uuid.UUID]bool{}
 	total := 0
 	for _, raw := range body.IDs {
-		id := uuid.MustParse(raw)
+		id, err := uuid.Parse(raw)
+		if err != nil {
+			return apperr.New(apperr.KindBadRequest, "invalid mail id")
+		}
 		if seen[id] {
 			continue
 		}

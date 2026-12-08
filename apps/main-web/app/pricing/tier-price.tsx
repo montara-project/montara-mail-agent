@@ -10,7 +10,8 @@ const fmtDate = (date: string) =>
     day: 'numeric',
     month: 'long',
     year: 'numeric',
-    timeZone: 'UTC',
+    // Promo deadlines are set in WIB (+07:00).
+    timeZone: 'Asia/Jakarta',
   })
 
 const noSubscribe = () => () => {}
@@ -48,7 +49,11 @@ export function TierPrice({ tier }: { tier: PricingTier }) {
       </div>
       {discounted && (
         <p className="text-xs text-emerald-600 dark:text-emerald-400">
-          Save {fmt(tier.discount)} until {fmtDate(tier.discountEndsAt)}.
+          Save {fmt(tier.discount)}
+          {tier.discountEndsAt && !Number.isNaN(Date.parse(tier.discountEndsAt))
+            ? ` until ${fmtDate(tier.discountEndsAt)}`
+            : ''}
+          .
         </p>
       )}
     </>

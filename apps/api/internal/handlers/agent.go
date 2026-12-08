@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"bufio"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -80,10 +81,12 @@ func (h *agentHandler) conversationOf(c fiber.Ctx, id uuid.UUID) (models.AgentCo
 	if err != nil {
 		return conv, apperr.ErrUnauthorized
 	}
+	// Its owner too must still belong to the (live) organization: leaving it,
+	// or its deletion, ends access to the mail the conversation quotes.
+	if _, err := member(c, h.app, conv.OrganizationID); err != nil {
+		return conv, err
+	}
 	if conv.UserID != uid {
-		if _, err := member(c, h.app, conv.OrganizationID); err != nil {
-			return conv, err
-		}
 		return conv, apperr.New(apperr.KindForbidden, "this conversation belongs to another user")
 	}
 	return conv, nil
@@ -394,13 +397,16 @@ func (h *agentHandler) decideAction(c fiber.Ctx, approve bool) error {
 	}
 	ctx, cancel := context.WithTimeout(c.Context(), 2*time.Minute)
 	defer cancel()
+	// The outcome is recorded even when the client left mid-send, or the
+	// action would stay "approved" forever.
+	record := context.WithoutCancel(c.Context())
 	if err := h.executeAction(ctx, action); err != nil {
-		if err := h.app.Repositories.Agent.SetActionStatus(c.Context(), action.ID, models.AgentActionFailed, err.Error()); err != nil {
+		if err := h.app.Repositories.Agent.SetActionStatus(record, action.ID, models.AgentActionFailed, err.Error()); err != nil {
 			return err
 		}
 		return apperr.New(apperr.KindBadGateway, "the mail server refused the approved mail: %v", err)
 	}
-	if err := h.app.Repositories.Agent.SetActionStatus(c.Context(), action.ID, models.AgentActionDone, ""); err != nil {
+	if err := h.app.Repositories.Agent.SetActionStatus(record, action.ID, models.AgentActionDone, ""); err != nil {
 		return err
 	}
 	action.Status = models.AgentActionDone
@@ -458,7 +464,8 @@ func (h *agentHandler) executeAction(ctx context.Context, action models.AgentAct
 		if err != nil {
 			return err
 		}
-		return h.sync.Forward(ctx, account, mail, payload.To, payload.Note)
+		// Forwards proposed before the note moved to "note" kept it in "text".
+		return h.sync.Forward(ctx, account, mail, payload.To, cmp.Or(payload.Note, payload.Text))
 	}
 	return fmt.Errorf("unknown action kind %q", action.Kind)
 }

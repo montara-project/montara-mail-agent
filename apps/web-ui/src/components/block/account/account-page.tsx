@@ -19,6 +19,9 @@ export type AccountSearch = {
   view?: string
 }
 
+/** The mailbox providers the API connects over OAuth (apps/api mailoauth). */
+const MAIL_OAUTH_PROVIDERS = ['gmail', 'outlook', 'yahoo', 'zoho']
+
 function AccountOAuthOutcome({ search }: { search: AccountSearch }) {
   const { oauth, code, state, error } = search
   const navigate = useNavigate()
@@ -35,6 +38,11 @@ function AccountOAuthOutcome({ search }: { search: AccountSearch }) {
 
     if (error || !oauth || !code || !state) {
       toast.error(error ?? 'The sign-in came back incomplete')
+      return
+    }
+    // The link is outside input: only a known provider may name the API path.
+    if (!MAIL_OAUTH_PROVIDERS.includes(oauth)) {
+      toast.error('The sign-in came back from an unknown provider')
       return
     }
 

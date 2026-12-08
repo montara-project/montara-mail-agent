@@ -237,14 +237,16 @@ func slicesContains(list []string, want string) bool {
 	return false
 }
 
-// draftFake answers the automation's drafting prompt with one canned reply.
-type draftFake struct{}
+// draftFake answers the automation's drafting prompt with one canned reply,
+// keeping the prompts it saw.
+type draftFake struct{ prompts []string }
 
-func (draftFake) Complete(context.Context, string, string, int64) (string, error) {
+func (f *draftFake) Complete(_ context.Context, _, prompt string, _ int64) (string, error) {
+	f.prompts = append(f.prompts, prompt)
 	return "Thanks — the payment goes out this Friday.", nil
 }
 
-func (draftFake) Chat(context.Context, llm.ChatRequest) (llm.ChatResult, error) {
+func (*draftFake) Chat(context.Context, llm.ChatRequest) (llm.ChatResult, error) {
 	return llm.ChatResult{}, errors.New("chat not supported by this fake")
 }
 
@@ -270,9 +272,14 @@ func testAgentDrafts(t *testing.T, call callFunc, application *app.Application, 
 		t.Fatal(err)
 	}
 
-	application.AI = draftFake{}
+	first := &draftFake{}
+	application.AI = first
 	mailagent.AutoDraftOnce(context.Background(), application, 10)
 	application.AI = nil
+	// The draft is written from the mail itself, not only its subject.
+	if len(first.prompts) != 1 || !strings.Contains(first.prompts[0], "Please send the quarterly report by Friday.") {
+		t.Fatalf("drafting prompt lacks the mail body: %q", first.prompts)
+	}
 
 	status, out := call(http.MethodGet, "/v1/agent/drafts?organization_id="+orgID, userToken, nil)
 	rows := list(out)
@@ -288,7 +295,7 @@ func testAgentDrafts(t *testing.T, call callFunc, application *app.Application, 
 	}
 
 	// A second cycle must not duplicate the draft for the same mail.
-	application.AI = draftFake{}
+	application.AI = &draftFake{}
 	mailagent.AutoDraftOnce(context.Background(), application, 10)
 	application.AI = nil
 	if status, out = call(http.MethodGet, "/v1/agent/drafts?organization_id="+orgID, userToken, nil); len(list(out)) != 1 {
@@ -305,15 +312,18 @@ func testAgentDrafts(t *testing.T, call callFunc, application *app.Application, 
 	if status, out = call(http.MethodGet, "/v1/agent/drafts?organization_id="+orgID+"&status=pending", userToken, nil); status != http.StatusOK || len(list(out)) != 1 {
 		t.Fatalf("pending drafts after failed send: %d %v", status, out)
 	}
-	application.AI = draftFake{}
+	application.AI = &draftFake{}
 	mailagent.AutoDraftOnce(context.Background(), application, 10)
 	application.AI = nil
 	if status, out = call(http.MethodGet, "/v1/agent/drafts?organization_id="+orgID, userToken, nil); len(list(out)) != 1 {
 		t.Fatalf("second cycle drafted again: %d %v", status, out)
 	}
 
-	// Discarding decides without sending, on the automation's next proposal
-	// for a different mail.
+	// Discarding decides without sending: the reopened first draft goes, and
+	// so, below, does the automation's next proposal for a different mail.
+	if status, out = call(http.MethodPost, "/v1/agent/drafts/"+draftID+"/discard", userToken, nil); status != http.StatusOK || data(out)["status"] != "discarded" {
+		t.Fatalf("discard the reopened draft: %d %v", status, out)
+	}
 	discardables := []models.Mail{{
 		FromEmail: "vendor@example.com",
 		FromName:  "The Vendor",
@@ -325,7 +335,7 @@ func testAgentDrafts(t *testing.T, call callFunc, application *app.Application, 
 	if err := application.Repositories.Mail.Patch(context.Background(), discardables[0].ID, repositories.MailPatch{Importance: &important}); err != nil {
 		t.Fatal(err)
 	}
-	application.AI = draftFake{}
+	application.AI = &draftFake{}
 	mailagent.AutoDraftOnce(context.Background(), application, 10)
 	application.AI = nil
 	if status, out = call(http.MethodGet, "/v1/agent/drafts?organization_id="+orgID+"&status=pending", userToken, nil); len(list(out)) != 1 {
@@ -347,7 +357,7 @@ func testAgentDrafts(t *testing.T, call callFunc, application *app.Application, 
 	if err := application.Repositories.Mail.Patch(context.Background(), read[0].ID, repositories.MailPatch{Importance: &important, IsRead: &isRead}); err != nil {
 		t.Fatal(err)
 	}
-	application.AI = draftFake{}
+	application.AI = &draftFake{}
 	mailagent.AutoDraftOnce(context.Background(), application, 10)
 	application.AI = nil
 	if has, err := application.Repositories.Agent.HasDraftForMail(context.Background(), read[0].ID); err != nil || has {
@@ -364,8 +374,8 @@ func testAgentDrafts(t *testing.T, call callFunc, application *app.Application, 
 	if n := pendingCount(); n != 0 {
 		t.Fatalf("pending drafts with their mail read: %d, want 0", n)
 	}
-	// The unfiltered list hides it too, and keeps the sent one as history.
-	if status, out = call(http.MethodGet, "/v1/agent/drafts?organization_id="+orgID, userToken, nil); len(list(out)) != 1 || list(out)[0].(map[string]any)["status"] != "sent" {
+	// The unfiltered list hides it too, and keeps the discarded one as history.
+	if status, out = call(http.MethodGet, "/v1/agent/drafts?organization_id="+orgID, userToken, nil); len(list(out)) != 1 || list(out)[0].(map[string]any)["status"] != "discarded" {
 		t.Fatalf("history with the pending draft's mail read: %d %v", status, out)
 	}
 	if err := application.Repositories.Mail.Patch(context.Background(), discardables[0].ID, repositories.MailPatch{IsRead: &isUnread}); err != nil {

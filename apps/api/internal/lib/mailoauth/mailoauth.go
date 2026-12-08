@@ -30,9 +30,8 @@ type Provider struct {
 	TokenURL string
 	Scopes   []string
 	// Userinfo, when set, answers a GET with a bearer token; its JSON carries
-	// the mailbox address under one of EmailFields.
-	Userinfo    string
-	EmailFields []string
+	// the mailbox address.
+	Userinfo string
 	// AuthOptions are extra consent-URL query params; some providers hand out
 	// a refresh token only when asked to.
 	AuthOptions []oauth2.AuthCodeOption

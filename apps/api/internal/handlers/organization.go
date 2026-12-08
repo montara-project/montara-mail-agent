@@ -200,6 +200,14 @@ func (h *organizationHandler) Restore(c fiber.Ctx) error {
 	if err != nil {
 		return apperr.ErrUnauthorized
 	}
+	// Membership first: a non-member learns nothing, not even the plan cap.
+	id, err := pathID(c, "organization")
+	if err != nil {
+		return err
+	}
+	if _, err := memberOfAny(c, h.app, id); err != nil {
+		return err
+	}
 	if err := h.checkOrganizationCap(c, uid); err != nil {
 		return err
 	}

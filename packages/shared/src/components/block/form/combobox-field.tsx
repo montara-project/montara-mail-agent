@@ -1,9 +1,8 @@
-import { useSelector } from '@tanstack/react-form'
 import React from 'react'
 
 import type { Option } from '../../../types/select'
 
-import { useFieldContext } from '../../../hooks/form-context'
+import { useFieldContext, useVisibleFieldErrors } from '../../../hooks/form-context'
 import { cn } from '../../../lib/utils'
 import { Button, ButtonArrow } from '../../ui/button'
 import {
@@ -44,7 +43,8 @@ export default function ComboboxField<TData>({
   disabled = false,
 }: ComboboxFieldProps<TData>) {
   const field = useFieldContext<string>()
-  const errors = useSelector(field.store, (state) => state.meta.errors)
+  // Shown once the field was left or the form submitted, like the text fields.
+  const errors = useVisibleFieldErrors()
   const [open, setOpen] = React.useState(false)
   const [search, setSearch] = React.useState('')
   const listId = React.useId()
@@ -124,7 +124,7 @@ export default function ComboboxField<TData>({
           </Command>
         </PopoverContent>
       </Popover>
-      {isInvalid && <FieldError errors={field.state.meta.errors} />}
+      {isInvalid && <FieldError errors={errors} />}
     </Field>
   )
 }

@@ -1,6 +1,6 @@
 import { NumberInput } from '@montara-mail/shared/block/common/number-input'
 import { toastAxiosError } from '@montara-mail/shared/lib/axios-error'
-import { formatTokens } from '@montara-mail/shared/lib/string'
+import { formatRupiah, formatTokens } from '@montara-mail/shared/lib/string'
 import { Button } from '@montara-mail/shared/ui/button'
 import { Field, FieldDescription, FieldLabel } from '@montara-mail/shared/ui/field'
 import { Input } from '@montara-mail/shared/ui/input'
@@ -18,11 +18,9 @@ import { SettingsCard } from '@/components/block/common/settings-card'
 import SimpleAlertScrollableDialogForm from '@/components/block/common/simple-alert-scrollable-dialog-form'
 import { queries } from '@/lib/api/queries'
 
-const IDR = new Intl.NumberFormat('id-ID')
-
 function formatPrice(plan: Models.BillingPlan) {
   if (plan.amount <= 0) return 'Rp0'
-  const base = `Rp${IDR.format(plan.amount)}`
+  const base = formatRupiah(plan.amount)
   const suffix = plan.billing_interval ? `/${plan.billing_interval}` : ''
   return `${base}${suffix}`
 }

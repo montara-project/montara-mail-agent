@@ -105,7 +105,10 @@ func (h *llmProviderHandler) SetScope(c fiber.Ctx) error {
 	}
 	var target *uuid.UUID
 	if body.OrganizationID != "" {
-		orgID := uuid.MustParse(body.OrganizationID)
+		orgID, err := uuid.Parse(body.OrganizationID)
+		if err != nil {
+			return apperr.New(apperr.KindBadRequest, "invalid organization id")
+		}
 		target = &orgID
 	}
 

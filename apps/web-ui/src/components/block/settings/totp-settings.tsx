@@ -1,4 +1,4 @@
-import { axiosErrorMessage, toastAxiosError } from '@montara-mail/shared/lib/axios-error'
+import { axiosErrorMessage } from '@montara-mail/shared/lib/axios-error'
 import { cn } from '@montara-mail/shared/lib/utils'
 import { Button } from '@montara-mail/shared/ui/button'
 import { Field, FieldLabel } from '@montara-mail/shared/ui/field'
@@ -13,7 +13,6 @@ import { toast } from 'sonner'
 import type { Models } from '@/lib/api/models'
 
 import { SettingsCard } from '@/components/block/common/settings-card'
-import SimpleAlertDialog from '@/components/block/common/simple-alert-dialog'
 import SimpleAlertScrollableDialogForm from '@/components/block/common/simple-alert-scrollable-dialog-form'
 import StatusDot from '@/components/block/common/status-dot'
 import {
@@ -159,22 +158,30 @@ function Setup({ setup, onClose }: { setup: Models.TOTPSetup; onClose: () => voi
 /** Two-factor sign-in is on: replace the backup codes, or turn it off. */
 function Enabled() {
   const [confirming, setConfirming] = React.useState<'codes' | 'disable' | null>(null)
+  const [password, setPassword] = React.useState('')
   const [codes, setCodes] = React.useState<string[] | null>(null)
+  const confirmError = useConfirmIdentityError()
+  const close = () => {
+    setConfirming(null)
+    setPassword('')
+  }
   const regenerate = useMutation({
-    mutationFn: async () => (await services.auth.totpBackupCodes()).data.backup_codes,
+    mutationFn: async () => (await services.auth.totpBackupCodes(password)).data.backup_codes,
     onSuccess: (next) => {
+      close()
       setCodes(next)
       toast.success('New backup codes made; the old ones no longer work')
     },
-    onError: toastAxiosError,
+    onError: confirmError,
   })
   const disable = useMutation({
-    mutationFn: () => services.auth.totpDisable(),
+    mutationFn: () => services.auth.totpDisable(password),
     onSuccess: async () => {
+      close()
       await refreshSecurity()
       toast.success('Two-factor sign-in is off')
     },
-    onError: toastAxiosError,
+    onError: confirmError,
   })
 
   return (
@@ -206,9 +213,14 @@ function Enabled() {
         you don't mark as trusted.
       </p>
       {codes && <BackupCodes codes={codes} />}
-      <SimpleAlertDialog
+      <SimpleAlertScrollableDialogForm
         open={confirming !== null}
-        onOpenChange={(open) => !open && setConfirming(null)}
+        onOpenChange={(open) => !open && close()}
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (confirming === 'codes') regenerate.mutate()
+          else disable.mutate()
+        }}
         title={confirming === 'codes' ? 'Make new backup codes?' : 'Turn off two-factor sign-in?'}
         description={
           confirming === 'codes'
@@ -216,9 +228,11 @@ function Enabled() {
             : 'Signing in will take only your password.'
         }
         confirmText={confirming === 'codes' ? 'Make new codes' : 'Turn off'}
-        variant={confirming === 'codes' ? 'primary' : 'destructive'}
-        onConfirm={() => (confirming === 'codes' ? regenerate.mutate() : disable.mutate())}
-      />
+        loading={regenerate.isPending || disable.isPending}
+        size="md"
+      >
+        <ConfirmPasswordField value={password} onChange={setPassword} autoFocus />
+      </SimpleAlertScrollableDialogForm>
     </div>
   )
 }

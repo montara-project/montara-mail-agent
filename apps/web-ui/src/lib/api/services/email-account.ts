@@ -16,9 +16,10 @@ const resources = (): EmailAccountResources => ({
   send: (id, { attachments, ...body }) =>
     api.post(`${path}/${id}/send`, withAttachments(body, attachments)),
   mails: (id, params) => api.get(`${path}/${id}/mails`, { params }),
-  oauthFinish: (provider, body) => api.post(`${path}/oauth/${provider}/finish`, body),
+  oauthFinish: (provider, body) =>
+    api.post(`${path}/oauth/${encodeURIComponent(provider)}/finish`, body),
   oauthConnect: (organizationId, provider) =>
-    api.post(`${organizationPath(organizationId)}/oauth/${provider}`),
+    api.post(`${organizationPath(organizationId)}/oauth/${encodeURIComponent(provider)}`),
 })
 
 export const emailAccountServices = resources()

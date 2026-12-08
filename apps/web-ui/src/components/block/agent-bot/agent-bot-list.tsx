@@ -115,7 +115,8 @@ function AgentBotRow({ record }: { record: Models.AgentBot }) {
         confirmText="Delete"
         variant="destructive"
       />
-      <EditAgentBotForm open={openEdit} onOpenChange={setOpenEdit} record={record} />
+      {/* Mounted only while open, so its form starts from the current record. */}
+      {openEdit && <EditAgentBotForm open={openEdit} onOpenChange={setOpenEdit} record={record} />}
     </li>
   )
 }

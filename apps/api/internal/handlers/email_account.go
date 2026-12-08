@@ -82,7 +82,7 @@ func (h *emailAccountHandler) Create(c fiber.Ctx) error {
 	if _, err := member(c, h.app, organizationID); err != nil {
 		return err
 	}
-	if err := h.checkMailboxCap(c, organizationID); err != nil {
+	if err := h.checkMailboxCap(c); err != nil {
 		return err
 	}
 
@@ -229,7 +229,7 @@ func (h *emailAccountHandler) OAuthStart(c fiber.Ctx) error {
 	if _, err := member(c, h.app, organizationID); err != nil {
 		return err
 	}
-	if err := h.checkMailboxCap(c, organizationID); err != nil {
+	if err := h.checkMailboxCap(c); err != nil {
 		return err
 	}
 
@@ -386,7 +386,7 @@ func (h *emailAccountHandler) OAuthFinish(c fiber.Ctx) error {
 		token.Expiry = time.Now().Add(time.Hour)
 	}
 	account.OAuthTokenExpiry = &token.Expiry
-	if err := h.checkMailboxCap(c, organizationID); err != nil {
+	if err := h.checkMailboxCap(c); err != nil {
 		return err
 	}
 	if err := h.repo().Insert(c.Context(), account); err != nil {
@@ -604,7 +604,7 @@ func (h *emailAccountHandler) Send(c fiber.Ctx) error {
 // checkMailboxCap refuses the connection when the user already carries the
 // plan's mailbox cap (plans.max_email_accounts); pro and enterprise are
 // unlimited. Mailboxes count across every organization the user belongs to.
-func (h *emailAccountHandler) checkMailboxCap(c fiber.Ctx, organizationID uuid.UUID) error {
+func (h *emailAccountHandler) checkMailboxCap(c fiber.Ctx) error {
 	uid, err := lib.ContextGetUID(c)
 	if err != nil {
 		return apperr.ErrUnauthorized

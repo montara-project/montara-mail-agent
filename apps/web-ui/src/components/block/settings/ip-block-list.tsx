@@ -224,7 +224,7 @@ export default function IPBlockList() {
   const { page, setPage, pageCount, first, pageItems: pageBlocks } = usePaged(blocks, PAGE_SIZE)
 
   React.useEffect(() => {
-    setPage(1)
+    setPage(0)
   }, [debouncedSearch, setPage])
 
   return (

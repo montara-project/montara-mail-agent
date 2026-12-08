@@ -1,3 +1,5 @@
+import type { AxiosError } from 'axios'
+
 import type { Models } from '../models'
 
 import {
@@ -28,10 +30,14 @@ async function refreshedAccessToken(): Promise<string | null> {
   if (!getStoredRefreshToken()) return null
   try {
     return await refreshAccessToken()
-  } catch {
-    clearAuthTokens()
-    if (window.location.pathname !== '/sign-in') {
-      window.location.assign('/sign-in')
+  } catch (error) {
+    // Only a refused refresh token ends the session; a network blip or a 502
+    // leaves the user signed in (the stream then fails with its own message).
+    if ((error as AxiosError).response?.status === 401) {
+      clearAuthTokens()
+      if (window.location.pathname !== '/sign-in') {
+        window.location.assign('/sign-in')
+      }
     }
     return null
   }

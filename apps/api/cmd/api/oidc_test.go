@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	authulamodels "github.com/Authula/authula/models"
 	"github.com/gofiber/fiber/v3"
@@ -102,10 +103,11 @@ func TestOIDCGate(t *testing.T) {
 	for _, tc := range []struct {
 		name                              string
 		isNew, verified, auto, requireVer bool
-		removed, refused                  bool
+		removed, refused, claims          bool
 	}{
 		{name: "returning verified", verified: true, auto: true, requireVer: true},
 		{name: "returning unverified, verification required", verified: false, auto: true, requireVer: true, refused: true},
+		{name: "email-linked unverified claims the address", verified: false, auto: true, requireVer: true, claims: true},
 		{name: "returning unverified, verification not required", verified: false, requireVer: false},
 		{name: "new verified, auto-provision", isNew: true, verified: true, auto: true, requireVer: true},
 		{name: "new unverified, auto-provision", isNew: true, verified: false, auto: true, requireVer: true, removed: true, refused: true},
@@ -118,15 +120,22 @@ func TestOIDCGate(t *testing.T) {
 			g := oidcGate{
 				autoProvision:   tc.auto,
 				requireVerified: tc.requireVer,
-				isNew:           func(string) bool { return tc.isNew },
+				isNew:           func(string, time.Time) bool { return tc.isNew },
 				user: func(context.Context, string) (*authulamodels.User, error) {
 					return &authulamodels.User{ID: id.String(), EmailVerified: tc.verified}, nil
 				},
 				remove: func(_ context.Context, got uuid.UUID) error { removed = got == id; return nil },
 			}
+			claimed := false
+			if tc.claims {
+				g.claim = func(_ context.Context, got string) error { claimed = got == id.String(); return nil }
+			}
 			reqCtx := oidcCtx(id, authBasePath+oidcCallbackPath, true)
 			if err := g.hook(reqCtx); err != nil {
 				t.Fatal(err)
+			}
+			if claimed != tc.claims {
+				t.Fatalf("claimed=%v, want %v", claimed, tc.claims)
 			}
 			if removed != tc.removed || reqCtx.Handled != tc.refused {
 				t.Fatalf("removed=%v refused=%v, want %v %v", removed, reqCtx.Handled, tc.removed, tc.refused)
@@ -144,12 +153,17 @@ func TestOIDCGate(t *testing.T) {
 }
 
 // createdUsers remembers a creation once: the first take sees it, a second
-// does not, and an unknown id never does.
+// does not, an unknown id never does, nor one made before the callback.
 func TestCreatedUsers(t *testing.T) {
 	c := newCreatedUsers()
 	_ = c.mark(&authulamodels.User{ID: "a"})
-	if !c.take("a") || c.take("a") || c.take("b") {
+	if !c.take("a", time.Time{}) || c.take("a", time.Time{}) || c.take("b", time.Time{}) {
 		t.Fatal("createdUsers take/mark mismatch")
+	}
+	// A user made before this callback began is not new to it.
+	_ = c.mark(&authulamodels.User{ID: "c"})
+	if c.take("c", time.Now().Add(time.Second)) {
+		t.Fatal("a user created before the callback counted as new")
 	}
 }
 

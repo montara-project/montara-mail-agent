@@ -14,6 +14,7 @@
     "dev:docs": "bun run --filter @montara-mail/docs dev",
     "build": "bun run --filter '*' build",
     "typecheck": "bun run --filter '*' typecheck",
+    "test": "bun run --filter '*' test",
     "deploy:main-web": "bun run --filter @montara-mail/main-web deploy",
     "deploy:docs": "bun run --filter @montara-mail/docs build && bun run --filter @montara-mail/docs deploy",
     "check:file-size": "bun run scripts/check-file-size-all.ts",

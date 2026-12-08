@@ -32,8 +32,10 @@ const mailListColumns = `
 
 // mailTeaser strips soft hyphens, zero-width characters and the combining
 // grapheme joiner (U+200D stays, it joins emoji), then folds every run of
-// whitespace, non-breaking spaces included, into one space.
-const mailTeaser = `left(btrim(regexp_replace(regexp_replace(body,
+// whitespace, non-breaking spaces included, into one space. Only the body's
+// head is scanned: the regexes need not walk a whole (up to 512 KB) body for
+// 200 characters.
+const mailTeaser = `left(btrim(regexp_replace(regexp_replace(left(body, 2000),
 	'[\u00ad\u034f\u200b\u200c\u2060\ufeff]', '', 'g'),
 	'[\s\u00a0\u2007\u202f]+', ' ', 'g')), 200)`
 

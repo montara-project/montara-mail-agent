@@ -24,6 +24,7 @@ import (
 // and draftPromptTokens bounds one drafted reply.
 const (
 	autoDraftBatch    = 5
+	draftCallTimeout  = time.Minute
 	draftPromptTokens = 512
 )
 
@@ -68,62 +69,74 @@ func AutoDraftOnce(ctx context.Context, app *app.Application, dailyCap int) {
 		return
 	}
 	dayStart := time.Now().UTC().Truncate(24 * time.Hour)
-
-orgLoop:
 	for _, orgID := range orgIDs {
-		// Organizations without AI simply have no automation; that is the
-		// per-organization setting doing its job.
-		ownerID, err := app.Repositories.Organization.FirstOwnerID(ctx, orgID)
-		if err != nil {
+		if ctx.Err() != nil {
+			return
+		}
+		// With several replicas, one drafts for an organization at a time.
+		release, ok, err := repositories.TryLock(ctx, app.DB, "autodraft:"+orgID.String())
+		if err != nil || !ok {
 			continue
 		}
-		if _, err := app.LLMFor(ctx, orgID, ownerID); err != nil {
-			continue
-		}
-		// The persona the drafts speak as: the
-		// organization default bot, or the built-in one when it has none.
-		persona := defaultBot(ctx, app, orgID)
-		queued, err := app.Repositories.Agent.CountDraftsCreatedSince(ctx, orgID, dayStart)
-		if err != nil {
-			app.Logger.Warn("agent auto-draft could not count drafts", "org", orgID, "error", err)
-			continue
-		}
-		if queued >= int64(dailyCap) {
-			continue
-		}
+		autoDraftOrg(ctx, app, orgID, dayStart, dailyCap)
+		release()
+	}
+}
 
-		accounts, err := app.Repositories.EmailAccount.ListByOrganization(ctx, orgID)
-		if err != nil {
-			app.Logger.Warn("agent auto-draft could not list accounts", "org", orgID, "error", err)
-			continue
-		}
-		for _, account := range accounts {
-			for _, mail := range importantMail(ctx, app, account) {
-				if queued >= int64(dailyCap) {
-					continue orgLoop
-				}
-				text, err := draftReply(ctx, app, orgID, ownerID, mail, persona)
-				if err != nil {
-					app.Logger.Warn("agent auto-draft failed for one mail", "mail", mail.ID, "error", err)
-					continue
-				}
-				draft := models.AgentDraft{
-					OrganizationID: orgID,
-					EmailAccountID: account.ID,
-					MailID:         &mail.ID,
-					AgentBotID:     botID(persona),
-					To:             []string{mail.FromEmail},
-					Subject:        "Re: " + mail.Subject,
-					Text:           text,
-					HTML:           `<div style="white-space:pre-wrap">` + html.EscapeString(text) + "</div>",
-				}
-				if err := app.Repositories.Agent.InsertDraft(ctx, &draft); err != nil {
-					app.Logger.Warn("agent auto-draft could not queue a draft", "mail", mail.ID, "error", err)
-					continue
-				}
-				queued++
-				app.Logger.Info("agent auto-draft queued", "org", orgID, "mail", mail.ID, "draft", draft.ID)
+// autoDraftOrg queues one organization's drafts, up to its daily cap.
+func autoDraftOrg(ctx context.Context, app *app.Application, orgID uuid.UUID, dayStart time.Time, dailyCap int) {
+	// Organizations without AI simply have no automation; that is the
+	// per-organization setting doing its job.
+	ownerID, err := app.Repositories.Organization.FirstOwnerID(ctx, orgID)
+	if err != nil {
+		return
+	}
+	if _, err := app.LLMFor(ctx, orgID, ownerID); err != nil {
+		return
+	}
+	// The persona the drafts speak as: the
+	// organization default bot, or the built-in one when it has none.
+	persona := defaultBot(ctx, app, orgID)
+	queued, err := app.Repositories.Agent.CountDraftsCreatedSince(ctx, orgID, dayStart)
+	if err != nil {
+		app.Logger.Warn("agent auto-draft could not count drafts", "org", orgID, "error", err)
+		return
+	}
+	if queued >= int64(dailyCap) {
+		return
+	}
+
+	accounts, err := app.Repositories.EmailAccount.ListByOrganization(ctx, orgID)
+	if err != nil {
+		app.Logger.Warn("agent auto-draft could not list accounts", "org", orgID, "error", err)
+		return
+	}
+	for _, account := range accounts {
+		for _, mail := range importantMail(ctx, app, account) {
+			if queued >= int64(dailyCap) {
+				return
 			}
+			text, err := draftReply(ctx, app, orgID, ownerID, mail, persona)
+			if err != nil {
+				app.Logger.Warn("agent auto-draft failed for one mail", "mail", mail.ID, "error", err)
+				continue
+			}
+			draft := models.AgentDraft{
+				OrganizationID: orgID,
+				EmailAccountID: account.ID,
+				MailID:         &mail.ID,
+				AgentBotID:     botID(persona),
+				To:             []string{mail.FromEmail},
+				Subject:        "Re: " + mail.Subject,
+				Text:           text,
+				HTML:           `<div style="white-space:pre-wrap">` + html.EscapeString(text) + "</div>",
+			}
+			if err := app.Repositories.Agent.InsertDraft(ctx, &draft); err != nil {
+				app.Logger.Warn("agent auto-draft could not queue a draft", "mail", mail.ID, "error", err)
+				continue
+			}
+			queued++
+			app.Logger.Info("agent auto-draft queued", "org", orgID, "mail", mail.ID, "draft", draft.ID)
 		}
 	}
 }
@@ -140,11 +153,17 @@ func importantMail(ctx context.Context, app *app.Application, account models.Ema
 	if err != nil {
 		return nil
 	}
+	// List returns teasers (no body); the draft needs the whole mail.
 	eligible := mails[:0]
 	for _, m := range mails {
-		if has, err := app.Repositories.Agent.HasDraftForMail(ctx, m.ID); err == nil && !has {
-			eligible = append(eligible, m)
+		if has, err := app.Repositories.Agent.HasDraftForMail(ctx, m.ID); err != nil || has {
+			continue
 		}
+		full, err := app.Repositories.Mail.Get(ctx, m.ID)
+		if err != nil {
+			continue
+		}
+		eligible = append(eligible, full)
 	}
 	return eligible
 }
@@ -160,6 +179,9 @@ func draftReply(ctx context.Context, app *app.Application, orgID, ownerID uuid.U
 		mail.ID, mailai.Defuse(mailAddress(mail.FromName, mail.FromEmail)), mailai.Defuse(mail.Subject),
 		mailai.Defuse(clip(mail.Body, mailBodyLimit)),
 	)
+	// One slow model answer must not stall the drafts of every other org.
+	ctx, cancel := context.WithTimeout(ctx, draftCallTimeout)
+	defer cancel()
 	return client.Complete(ctx, draftSystemFor(persona), prompt, draftPromptTokens)
 }
 

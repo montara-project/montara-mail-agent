@@ -1,8 +1,6 @@
-import { useSelector } from '@tanstack/react-form'
-
 import type { Option } from '../../../types/select'
 
-import { useFieldContext } from '../../../hooks/form-context'
+import { useFieldContext, useVisibleFieldErrors } from '../../../hooks/form-context'
 import { cn } from '../../../lib/utils'
 import { Field, FieldError, FieldLabel } from '../../ui/field'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../ui/select'
@@ -33,7 +31,8 @@ export default function SelectField<TData>({
   disabled = false,
 }: SelectFieldProps<TData>) {
   const field = useFieldContext<string>()
-  const errors = useSelector(field.store, (state) => state.meta.errors)
+  // Shown once the field was left or the form submitted, like the text fields.
+  const errors = useVisibleFieldErrors()
 
   const isInvalid = !!errors?.length
 
@@ -67,7 +66,7 @@ export default function SelectField<TData>({
       </FieldLabel>
       <Select
         name={field.name}
-        value={defaultValue || field.state.value}
+        value={field.state.value || defaultValue}
         onValueChange={(value) => {
           field.handleChange(value)
           onSelect?.(value)
@@ -84,7 +83,7 @@ export default function SelectField<TData>({
         </SelectTrigger>
         <SelectContent position="popper">{items()}</SelectContent>
       </Select>
-      {isInvalid && <FieldError errors={field.state.meta.errors} />}
+      {isInvalid && <FieldError errors={errors} />}
     </Field>
   )
 }

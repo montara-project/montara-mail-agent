@@ -3,6 +3,7 @@ import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import type { RefreshData } from './models/user'
 
 import {
+  authEpoch,
   clearAuthTokens,
   getStoredAccessToken,
   getStoredRefreshToken,
@@ -41,9 +42,14 @@ async function refreshTokens() {
     throw new Error('No refresh token')
   }
 
+  const epoch = authEpoch()
   const res = await api.post<RefreshData>(`${AUTH_PATH}/token/refresh`, {
     refresh_token: refreshToken,
   })
+  // Signed out while the refresh was in flight: drop the new tokens.
+  if (authEpoch() !== epoch) {
+    throw new Error('Signed out during refresh')
+  }
 
   setAuthTokens({
     accessToken: res.data.access_token,
@@ -84,6 +90,8 @@ api.interceptors.response.use(undefined, async (error: AxiosError) => {
     !url.startsWith(`${AUTH_PATH}/passkey/sign-in`) &&
     url !== `${AUTH_PATH}/token` &&
     !url.startsWith(`${AUTH_PATH}/token/refresh`) &&
+    // Signing out with an expired token must not refresh it back to life.
+    !url.startsWith(`${AUTH_PATH}/sign-out`) &&
     // A wrong two-factor code answers 401 too; it must not sign anyone out.
     !url.startsWith(`${AUTH_PATH}/totp/verify`)
 

@@ -14,8 +14,9 @@ const resources = (): AuthResources => ({
   me: () => api.get(`${path}/me`),
   signOut: () => api.post(`${path}/sign-out`, null, withCookies),
   totpEnable: (password) => api.post(`${path}/totp/enable`, { password }, withCookies),
-  totpDisable: () => api.post(`${path}/totp/disable`, {}),
-  totpBackupCodes: () => api.post(`${path}/totp/generate-backup-codes`, {}),
+  totpDisable: (password) => api.post(`${path}/totp/disable`, { password }, withCookies),
+  totpBackupCodes: (password) =>
+    api.post(`${path}/totp/generate-backup-codes`, { password }, withCookies),
   totpVerify: (body, backup) =>
     api.post(`${path}/totp/${backup ? 'verify-backup-code' : 'verify'}`, body, withCookies),
   oauthAuthorize: (provider, redirectTo) =>

@@ -146,4 +146,13 @@ func TestNewUIDs(t *testing.T) {
 	if len(got) != initialSyncLimit || got[0] != 31 || got[len(got)-1] != 80 {
 		t.Fatalf("initial sync kept %d uids from %v", len(got), got[0])
 	}
+	// A later sync with a backlog keeps the oldest, so none is skipped.
+	backlog := make([]imap.UID, 0, perRunLimit+50)
+	for uid := range imap.UID(perRunLimit + 50) {
+		backlog = append(backlog, uid+101)
+	}
+	got = newUIDs(backlog, 100, false)
+	if len(got) != perRunLimit || got[0] != 101 || got[len(got)-1] != imap.UID(100+perRunLimit) {
+		t.Fatalf("incremental sync kept %d uids from %v", len(got), got[0])
+	}
 }

@@ -61,6 +61,7 @@ type Recognition = {
   interimResults: boolean
   onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null
   onend: (() => void) | null
+  onerror: (() => void) | null
   start: () => void
   stop: () => void
 }
@@ -142,6 +143,11 @@ export default function PromptBar({
 }) {
   const draft = value
   const setDraft = onChange
+  // Dictation answers after the user may have typed more: read the latest text.
+  const draftRef = useRef(draft)
+  useLayoutEffect(() => {
+    draftRef.current = draft
+  }, [draft])
   const [dismissed, setDismissed] = useState(false)
   const [plusOpen, setPlusOpen] = useState(false)
   const [modelOpen, setModelOpen] = useState(false)
@@ -276,16 +282,24 @@ export default function PromptBar({
     recognition.interimResults = false
     recognition.onresult = (event) => {
       const spoken = Array.from(event.results, (result) => result[0]?.transcript ?? '').join(' ')
-      if (spoken.trim()) setDraft(draft ? `${draft.trimEnd()} ${spoken.trim()}` : spoken.trim())
+      const current = draftRef.current
+      if (spoken.trim()) setDraft(current ? `${current.trimEnd()} ${spoken.trim()}` : spoken.trim())
     }
-    recognition.onend = () => {
+    const finish = () => {
       setListening(false)
       recognitionRef.current = null
       inputRef.current?.focus()
     }
+    recognition.onend = finish
+    // A denied microphone or a network failure must not leave "Listening…" up.
+    recognition.onerror = finish
     recognitionRef.current = recognition
     setListening(true)
-    recognition.start()
+    try {
+      recognition.start()
+    } catch {
+      finish()
+    }
   }
 
   /* Move wrapped text above the controls, then grow to a compact maximum. */

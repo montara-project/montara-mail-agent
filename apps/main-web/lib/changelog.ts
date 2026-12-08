@@ -36,7 +36,8 @@ export function parseChangelog(markdown: string): ChangelogRelease[] {
       entry = undefined
     } else if (line.startsWith('* ') && release) {
       if (release.groups.length === 0) release.groups.push({ title: 'Changes', entries: [] })
-      const commit = line.match(/\s*\(\[([0-9a-f]+)\]\((\S+)\)\)\s*$/)
+      // The commit link may be followed by issue refs: ", references [#999](…)".
+      const commit = line.match(/\s*\(\[([0-9a-f]+)\]\((\S+)\)\)(?:,.*)?\s*$/)
       const body = commit ? line.slice(2, commit.index) : line.slice(2)
       const scoped = body.match(/^\*\*(.+?):\*\*\s*(.*)$/)
       entry = {

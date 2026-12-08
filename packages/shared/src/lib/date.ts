@@ -36,6 +36,8 @@ const relative = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
 
 /** "5 minutes ago", "in 2 days": the distance from now in its largest whole unit. */
 export function timeAgo(date: Date) {
+  // An unparseable timestamp would make Intl throw and take the list down with it.
+  if (Number.isNaN(date.getTime())) return ''
   const seconds = (date.getTime() - Date.now()) / 1000
   const [unit, size] = UNITS.find(([, size]) => Math.abs(seconds) >= size) ?? ['second', 1]
   return relative.format(Math.trunc(seconds / size), unit)
@@ -44,6 +46,7 @@ export function timeAgo(date: Date) {
 /** How much of the span from `start` to `end` has run, as a whole percent from 0 to 100. */
 export function elapsedPercent(start: Date, end: Date) {
   const span = end.getTime() - start.getTime()
+  if (Number.isNaN(span)) return 0
   if (span <= 0) return 100
   return Math.min(100, Math.max(0, Math.round(((Date.now() - start.getTime()) / span) * 100)))
 }

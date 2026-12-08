@@ -102,7 +102,6 @@ var authRouteMappings = []authulamodels.RouteMapping{
 			"POST:/email-password/request-email-change",
 			"POST:/totp/enable",
 			"POST:/totp/disable",
-			"GET:/totp/get-uri",
 			"POST:/totp/generate-backup-codes",
 		},
 		Plugins: []string{bearerAuthOptional, sessionAuth},
@@ -594,13 +593,22 @@ func newAuth(cfg config.Config, mirror, personalOrg func(*authulamodels.User) er
 		logger.Warn("microsoft sign-in disabled: microsoft-client-id or microsoft-client-secret is not set")
 	}
 
-	// Adding an authenticator app is a new way to sign in, so the caller
-	// confirms who they are first, as for a passkey. After the session and
-	// bearer hooks (10), which set the actor; Authula's enable reads no body.
+	// Adding an authenticator app is a new way to sign in, and turning it off
+	// or replacing the backup codes weakens or hands over the second factor,
+	// so the caller confirms who they are first, as for a passkey: a stolen
+	// access token alone is not enough. After the session and bearer hooks
+	// (10), which set the actor; none of these Authula handlers reads a body.
 	auth.RegisterHook(authulamodels.Hook{
 		Stage: authulamodels.HookBefore,
 		Matcher: func(reqCtx *authulamodels.RequestContext) bool {
-			return reqCtx.Request.Method == http.MethodPost && reqCtx.Path == authBasePath+"/totp/enable"
+			if reqCtx.Request.Method != http.MethodPost {
+				return false
+			}
+			switch reqCtx.Path {
+			case authBasePath + "/totp/enable", authBasePath + "/totp/disable", authBasePath + "/totp/generate-backup-codes":
+				return true
+			}
+			return false
 		},
 		Handler: func(reqCtx *authulamodels.RequestContext) error {
 			if reqCtx.Actor == nil || reqCtx.Actor.Type != authulamodels.ActorUser {
@@ -621,6 +629,21 @@ func newAuth(cfg config.Config, mirror, personalOrg func(*authulamodels.User) er
 			return nil
 		},
 		Order: 20,
+	})
+
+	// GET /totp/get-uri hands out the TOTP secret again after setup; the web
+	// app only needs the one /totp/enable returns, so nobody gets it.
+	auth.RegisterHook(authulamodels.Hook{
+		Stage: authulamodels.HookBefore,
+		Matcher: func(reqCtx *authulamodels.RequestContext) bool {
+			return reqCtx.Path == authBasePath+"/totp/get-uri"
+		},
+		Handler: func(reqCtx *authulamodels.RequestContext) error {
+			reqCtx.SetJSONResponse(http.StatusNotFound, map[string]any{"message": "not found"})
+			reqCtx.Handled = true
+			return nil
+		},
+		Order: 0,
 	})
 
 	// The OAuth2 callback marks its redirect as handled before the after hooks,
@@ -655,13 +678,24 @@ func newAuth(cfg config.Config, mirror, personalOrg func(*authulamodels.User) er
 				return auth.CoreServices().UserService.GetByID(ctx, id)
 			},
 			remove: users.Purge,
+			claim: func(ctx context.Context, id string) error {
+				return claimVerifiedEmail(ctx, auth.CoreServices(), id)
+			},
 		}.hook,
 		Order: 0,
 	})
+	auth.RegisterHook(authulamodels.Hook{
+		Stage: authulamodels.HookBefore,
+		Matcher: func(reqCtx *authulamodels.RequestContext) bool {
+			return strings.HasSuffix(reqCtx.Path, oidcCallbackPath)
+		},
+		Handler: markOIDCStart,
+		Order:   0,
+	})
 
 	// An OAuth sign-in proves the address. Runs before totp.intercept (5),
-	// which drops the success mark for a two-factor user. OIDC carries its own
-	// email_verified claim enforced by oidcGate above.
+	// which drops the success mark for a two-factor user. OIDC claims the
+	// address in oidcGate above, after deciding whether to keep the user.
 	auth.RegisterHook(authulamodels.Hook{
 		Stage: authulamodels.HookAfter,
 		Matcher: func(reqCtx *authulamodels.RequestContext) bool {

@@ -404,11 +404,17 @@ func (t *toolset) propose(ctx context.Context, kind string, m *models.Mail, to, 
 	if len(to) > recipientLimit || len(cc) > recipientLimit {
 		return fmt.Sprintf("a mail goes to at most %d addresses", recipientLimit), nil
 	}
-	if strings.TrimSpace(text) == "" {
-		return "the mail's text is empty", nil
+	// A forward carries the original mail, so its note is optional and kept
+	// under "note", where approval reads it; other mails need their text.
+	payload := map[string]any{"to": to, "cc": cc, "subject": subject}
+	if kind == models.AgentActionFwd {
+		payload["note"] = text
+	} else {
+		if strings.TrimSpace(text) == "" {
+			return "the mail's text is empty", nil
+		}
+		payload["text"] = text
 	}
-
-	payload := map[string]any{"to": to, "cc": cc, "subject": subject, "text": text}
 	if m != nil {
 		payload["mail_id"] = m.ID
 	}

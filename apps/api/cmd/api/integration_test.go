@@ -363,7 +363,7 @@ func TestIntegration(t *testing.T) {
 	// Both sign-in clients are set and no mailbox one is: the web app hides
 	// the mailbox OAuth buttons.
 	if status, out := call(http.MethodGet, "/v1/oauth-providers", "", nil); status != http.StatusOK ||
-		fmt.Sprint(out["data"]) != "map[mailbox:[] sign_in:[google microsoft]]" {
+		fmt.Sprint(out["data"]) != "map[email_password:true mailbox:[] oidc_name: sign_in:[google microsoft]]" {
 		t.Fatalf("oauth providers: %d %v", status, out)
 	}
 	if status, out := call(http.MethodGet, "/v1/auth/me", superToken, nil); status != http.StatusOK {

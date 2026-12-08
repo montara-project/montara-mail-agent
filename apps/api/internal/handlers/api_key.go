@@ -138,7 +138,10 @@ func (h *apiKeyHandler) Create(c fiber.Ctx) error {
 	// on every call, so leaving the organization ends the key's access too.
 	orgID, orgName, metadata := uuid.Nil, "", map[string]any(nil)
 	if body.OrganizationID != "" {
-		orgID = uuid.MustParse(body.OrganizationID)
+		var err error
+		if orgID, err = uuid.Parse(body.OrganizationID); err != nil {
+			return apperr.New(apperr.KindBadRequest, "invalid organization id")
+		}
 		if _, err := h.app.Repositories.Organization.MemberRole(c.Context(), orgID, uid); err != nil {
 			if apperr.IsNotFound(err) {
 				return errOrganizationNotFound

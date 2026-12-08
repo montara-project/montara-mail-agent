@@ -49,6 +49,34 @@ func TestChatHistoryRoundTrip(t *testing.T) {
 	}
 }
 
+// A turn cut short (the stream dropped mid-step) leaves calls without stored
+// results; the history still answers every call, or providers refuse it.
+func TestChatHistoryAnswersInterruptedCalls(t *testing.T) {
+	calls, err := json.Marshal([]map[string]any{
+		{"id": "call-1", "name": "search_mails", "args": map[string]any{}},
+		{"id": "call-2", "name": "get_mail", "args": map[string]any{}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	partial := []models.AgentMessage{
+		{Role: models.AgentRoleUser, Content: "Find it"},
+		{Role: models.AgentRoleAssistant, ToolPayload: calls},
+		{Role: models.AgentRoleTool, ToolName: "search_mails", Content: "[]"},
+		{Role: models.AgentRoleUser, Content: "Still there?"},
+	}
+	messages := chatHistory(partial)
+	if len(messages) != 4 || len(messages[2].Results) != 2 || messages[2].Results[1].CallID != "call-2" || messages[2].Results[1].Content != interruptedResult {
+		t.Fatalf("one result missing: %+v", messages)
+	}
+
+	none := []models.AgentMessage{partial[0], partial[1], partial[3]}
+	messages = chatHistory(none)
+	if len(messages) != 4 || messages[2].Role != llm.RoleTool || len(messages[2].Results) != 2 || messages[3].Text != "Still there?" {
+		t.Fatalf("all results missing: %+v", messages)
+	}
+}
+
 // The system prompt names the mailbox and keeps the untrusted-content rule.
 func TestSystemPrompt(t *testing.T) {
 	s := Session{}

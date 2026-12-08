@@ -780,9 +780,9 @@ function AgentActionCard({ action }: { action: Models.AgentAction }) {
         )}
       </div>
       <p className="text-muted-foreground mt-1 truncate text-xs">To: {to}</p>
-      {action.payload.text && (
+      {(action.payload.text || action.payload.note) && (
         <p className="text-muted-foreground mt-1 line-clamp-3 whitespace-pre-line text-xs">
-          {action.payload.text}
+          {action.payload.text || action.payload.note}
         </p>
       )}
       {action.error && <p className="text-destructive mt-1 text-xs">{action.error}</p>}

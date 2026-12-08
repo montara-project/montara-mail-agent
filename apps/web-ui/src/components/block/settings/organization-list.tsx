@@ -118,7 +118,10 @@ function OrganizationRow({ record, active }: { record: Models.Organization; acti
         confirmText="Delete"
         variant="destructive"
       />
-      <EditOrganizationForm open={openEdit} onOpenChange={setOpenEdit} record={record} />
+      {/* Mounted only while open, so its form starts from the current record. */}
+      {openEdit && (
+        <EditOrganizationForm open={openEdit} onOpenChange={setOpenEdit} record={record} />
+      )}
     </li>
   )
 }

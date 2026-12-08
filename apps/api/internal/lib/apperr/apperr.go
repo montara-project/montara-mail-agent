@@ -34,7 +34,6 @@ func (e *Error) Error() string { return e.Message }
 // Sentinels cover the common cases so services can return them directly.
 var (
 	ErrUnauthorized    = &Error{Kind: KindUnauthorized, Message: "unauthorized"}
-	ErrForbidden       = &Error{Kind: KindForbidden, Message: "forbidden"}
 	ErrNotFound        = &Error{Kind: KindNotFound, Message: "resource not found"}
 	ErrTooManyRequests = &Error{Kind: KindTooManyRequests, Message: "too many requests"}
 	ErrInternal        = &Error{Kind: KindInternal, Message: "internal server error"}

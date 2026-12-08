@@ -59,11 +59,6 @@ func (p Plan) EffectivePrice(now time.Time) int64 {
 	return p.Amount
 }
 
-// Discounted reports whether the plan is currently on promo.
-func (p Plan) Discounted(now time.Time) bool {
-	return p.EffectivePrice(now) < p.Amount
-}
-
 // Subscription is one paid period of a recurring plan, per user. The period
 // is NULL until BorderPay's webhook confirms the checkout payment.
 type Subscription struct {

@@ -40,6 +40,8 @@ type mcpTools struct {
 	defs     []llm.ToolDef
 	tools    map[string]mcpTool
 	sessions map[string]*mcp.ClientSession
+	// stops ends each session's context, and with it a command server.
+	stops map[string]context.CancelFunc
 }
 
 // mcpToolName is a tool's name for the model, unique within taken.
@@ -61,7 +63,7 @@ func mcpToolName(server, tool string, taken map[string]mcpTool) string {
 // connected, synced). A failure to load them leaves the chat without them
 // rather than breaking the turn.
 func (t *toolset) loadMCP(ctx context.Context) {
-	t.mcp = mcpTools{tools: map[string]mcpTool{}, sessions: map[string]*mcp.ClientSession{}}
+	t.mcp = mcpTools{tools: map[string]mcpTool{}, sessions: map[string]*mcp.ClientSession{}, stops: map[string]context.CancelFunc{}}
 	servers, err := t.app.Repositories.MCPServer.Usable(ctx, t.s.Conversation.OrganizationID)
 	if err != nil {
 		t.app.Logger.Warn("load mcp servers", "organization", t.s.Conversation.OrganizationID, "error", err)
@@ -86,22 +88,43 @@ func (t *toolset) loadMCP(ctx context.Context) {
 
 // callMCP runs one MCP tool, connecting to its server on first use. The
 // result is outside data, wrapped so the model reads it as such.
+//
+// The session is opened on the turn's ctx, not the call's: a command server's
+// process lives as long as the context it was started with, and later calls
+// in the turn reuse it. closeMCP ends it with the turn.
 func (t *toolset) callMCP(ctx context.Context, tool mcpTool, args json.RawMessage) (string, json.RawMessage) {
-	ctx, cancel := context.WithTimeout(ctx, mcpCallTimeout)
-	defer cancel()
-
-	session, ok := t.mcp.sessions[tool.server.ID.String()]
+	key := tool.server.ID.String()
+	session, ok := t.mcp.sessions[key]
 	if !ok {
+		// The session lives until the turn ends; only the handshake is
+		// timed, by cancelling it if it runs past mcpCallTimeout.
+		sessionCtx, stop := context.WithCancel(ctx)
+		handshake := time.AfterFunc(mcpCallTimeout, stop)
 		var err error
-		if session, err = mcptools.Connect(ctx, t.app, tool.server); err != nil {
+		session, err = mcptools.Connect(sessionCtx, t.app, tool.server)
+		if !handshake.Stop() && err == nil {
+			err = context.DeadlineExceeded
+			_ = session.Close()
+		}
+		if err != nil {
+			stop()
 			_, message := mcptools.Failure(tool.server.Kind, err)
 			return fmt.Sprintf("The MCP server %s can't be reached: %s.", tool.server.Name, message), nil
 		}
-		t.mcp.sessions[tool.server.ID.String()] = session
+		t.mcp.sessions[key] = session
+		t.mcp.stops[key] = stop
 	}
 
-	text, isError, err := mcpclient.CallTool(ctx, session, tool.name, args)
+	callCtx, cancel := context.WithTimeout(ctx, mcpCallTimeout)
+	defer cancel()
+	text, isError, err := mcpclient.CallTool(callCtx, session, tool.name, args)
 	if err != nil {
+		// The session may be dead (a crashed command server): reconnect on
+		// the next call instead of failing every call after this one.
+		_ = session.Close()
+		t.mcp.stops[key]()
+		delete(t.mcp.sessions, key)
+		delete(t.mcp.stops, key)
 		return fmt.Sprintf("The MCP tool %s on %s failed: %v.", tool.name, tool.server.Name, err), nil
 	}
 	outcome := "returned"
@@ -115,8 +138,9 @@ func (t *toolset) callMCP(ctx context.Context, tool mcpTool, args json.RawMessag
 
 // closeMCP ends the sessions a turn opened, stopping any command servers.
 func (t *toolset) closeMCP() {
-	for _, session := range t.mcp.sessions {
+	for key, session := range t.mcp.sessions {
 		_ = session.Close()
+		t.mcp.stops[key]()
 	}
 }
 

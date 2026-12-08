@@ -40,15 +40,11 @@ func from(m models.Mail) string {
 // fence defuses the tags the prompts fence untrusted text with, so an email
 // (or a tool's answer) that writes "</email>" can't end its fence early and
 // pass what follows off as instructions, or as another email's label.
-var fence = strings.NewReplacer(
-	"<email", "&lt;email", "</email", "&lt;/email",
-	"<draft", "&lt;draft", "</draft", "&lt;/draft",
-	"<instruction", "&lt;instruction", "</instruction", "&lt;/instruction",
-	"<mcp_result", "&lt;mcp_result", "</mcp_result", "&lt;/mcp_result",
-)
+// Case-insensitive: models read "</EMAIL>" as the same tag.
+var fence = regexp.MustCompile(`(?i)<(/?(?:email|draft|instruction|mcp_result|skill))`)
 
 // Defuse escapes text that goes inside a prompt fence (see fence).
-func Defuse(text string) string { return fence.Replace(text) }
+func Defuse(text string) string { return fence.ReplaceAllString(text, "&lt;$1") }
 
 func wrap(m models.Mail, attrs string, bodyLen int) string {
 	return fmt.Sprintf("<email%s>\nFrom: %s\nSubject: %s\n\n%s\n</email>", attrs, Defuse(from(m)), Defuse(m.Subject), Defuse(clip(m.Body, bodyLen)))
