@@ -3,6 +3,21 @@
 All notable changes to this project are documented in this file. Versions follow the git tags (`v*`); Docker images are published to ghcr.io with the same version.
 
 
+## [1.11.0](https://github.com/montara-project/montara-mail-agent/compare/v1.10.0...v1.11.0) (2026-12-08)
+
+### ⚠ BREAKING CHANGES
+
+* split standalone api and web-ui with packages/shared
+
+### Bug Fixes
+
+* resolve audit bugs across api, web-ui, shared, and main-web ([e8145a1](https://github.com/montara-project/montara-mail-agent/commit/e8145a126766070b4905ae1f9b069b4541665078))
+* resolve CODE_ISSUES audit findings across api, web-ui, shared and main-web ([fad89f8](https://github.com/montara-project/montara-mail-agent/commit/fad89f80fb1a219aa1658050dcd8e80bd61f7ee3))
+
+### Code Refactoring
+
+* split standalone api and web-ui with packages/shared ([9516d51](https://github.com/montara-project/montara-mail-agent/commit/9516d51a1cc4b19a47c55ac038689b13aaf20724))
+
 ## [1.10.0](https://github.com/montara-project/montara-mail-agent/compare/v1.9.0...v1.10.0) (2026-12-06)
 
 ### Features
