@@ -1,9 +1,11 @@
+import { useAppForm } from '@montara-mail/shared/hooks'
 import { axiosErrorMessage } from '@montara-mail/shared/lib/axios-error'
 import { cn } from '@montara-mail/shared/lib/utils'
 import { Button } from '@montara-mail/shared/ui/button'
 import { Field, FieldLabel } from '@montara-mail/shared/ui/field'
 import { OTPCodeInput } from '@montara-mail/shared/ui/input-otp'
 import { Skeleton } from '@montara-mail/shared/ui/skeleton'
+import { useStore } from '@tanstack/react-form'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Copy, Download, KeyRound, ShieldCheck } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
@@ -19,6 +21,7 @@ import {
   ConfirmPasswordField,
   useConfirmIdentityError,
 } from '@/components/block/settings/confirm-identity'
+import { TOTPVerifySchema } from '@/lib/api/dtos/auth/schema'
 import { queries } from '@/lib/api/queries'
 import { SECURITY_QUERY_KEY } from '@/lib/api/queries/profile'
 import { services } from '@/lib/api/services'
@@ -77,30 +80,32 @@ function BackupCodes({ codes }: { codes: string[] }) {
   )
 }
 
+const TOTPCodeSchema = TOTPVerifySchema.pick({ code: true })
+
 /**
  * Turning it on: scan the code, keep the backup codes, then confirm with a
  * first code. Until then sign-in stays as it was, so a botched scan locks no
  * one out.
  */
 function Setup({ setup, onClose }: { setup: Models.TOTPSetup; onClose: () => void }) {
-  const [code, setCode] = React.useState('')
-  const [verifying, setVerifying] = React.useState(false)
   const secret = React.useMemo(() => new URL(setup.totp_uri).searchParams.get('secret'), [setup])
-
-  const confirm = async () => {
-    setVerifying(true)
-    try {
-      // The answer is a fresh session; verifyTOTP keeps its tokens.
-      await verifyTOTP({ code: code.trim() })
-      await refreshSecurity()
-      toast.success('Two-factor sign-in is on')
-      onClose()
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'An error occurred')
-    } finally {
-      setVerifying(false)
-    }
-  }
+  const form = useAppForm({
+    defaultValues: { code: '' },
+    validators: { onSubmit: TOTPCodeSchema, onChange: TOTPCodeSchema },
+    onSubmit: async ({ value }) => {
+      try {
+        // The answer is a fresh session; verifyTOTP keeps its tokens.
+        await verifyTOTP({ code: value.code.trim() })
+        await refreshSecurity()
+        toast.success('Two-factor sign-in is on')
+        onClose()
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : 'An error occurred')
+      }
+    },
+  })
+  const code = useStore(form.store, (state) => state.values.code)
+  const isSubmitting = useStore(form.store, (state) => state.isSubmitting)
 
   return (
     <div className="grid max-w-xl gap-6">
@@ -134,19 +139,33 @@ function Setup({ setup, onClose }: { setup: Models.TOTPSetup; onClose: () => voi
         className="grid gap-3"
         onSubmit={(e) => {
           e.preventDefault()
-          if (code.trim()) void confirm()
+          if (code.trim()) void form.handleSubmit()
         }}
       >
         <h3 className="font-medium">3. Enter a code</h3>
-        <Field>
-          <FieldLabel htmlFor="totp-confirm">Code from the app</FieldLabel>
-          <OTPCodeInput id="totp-confirm" size="sm" value={code} onChange={setCode} />
-        </Field>
+        <form.Field
+          name="code"
+          children={(field) => (
+            <Field>
+              <FieldLabel htmlFor="totp-confirm">Code from the app</FieldLabel>
+              <OTPCodeInput
+                id="totp-confirm"
+                size="sm"
+                value={field.state.value}
+                onChange={field.handleChange}
+              />
+            </Field>
+          )}
+        />
         <div className="flex gap-2">
-          <Button type="submit" disabled={verifying || !code.trim()}>
-            {verifying ? 'Verifying...' : 'Turn on'}
-          </Button>
-          <Button type="button" variant="secondary" onClick={onClose} disabled={verifying}>
+          <form.AppForm>
+            <form.SubmitButton
+              label={isSubmitting ? 'Verifying...' : 'Turn on'}
+              disabled={!code.trim()}
+              className="h-9 px-4"
+            />
+          </form.AppForm>
+          <Button type="button" variant="secondary" onClick={onClose} disabled={isSubmitting}>
             Cancel
           </Button>
         </div>
@@ -158,31 +177,41 @@ function Setup({ setup, onClose }: { setup: Models.TOTPSetup; onClose: () => voi
 /** Two-factor sign-in is on: replace the backup codes, or turn it off. */
 function Enabled() {
   const [confirming, setConfirming] = React.useState<'codes' | 'disable' | null>(null)
-  const [password, setPassword] = React.useState('')
   const [codes, setCodes] = React.useState<string[] | null>(null)
   const confirmError = useConfirmIdentityError()
-  const close = () => {
-    setConfirming(null)
-    setPassword('')
-  }
   const regenerate = useMutation({
-    mutationFn: async () => (await services.auth.totpBackupCodes(password)).data.backup_codes,
-    onSuccess: (next) => {
-      close()
-      setCodes(next)
-      toast.success('New backup codes made; the old ones no longer work')
-    },
-    onError: confirmError,
+    mutationFn: async (password: string) =>
+      (await services.auth.totpBackupCodes(password)).data.backup_codes,
   })
   const disable = useMutation({
-    mutationFn: () => services.auth.totpDisable(password),
-    onSuccess: async () => {
-      close()
-      await refreshSecurity()
-      toast.success('Two-factor sign-in is off')
-    },
-    onError: confirmError,
+    mutationFn: (password: string) => services.auth.totpDisable(password),
   })
+  const form = useAppForm({
+    defaultValues: { password: '' },
+    onSubmit: async ({ value }) => {
+      try {
+        if (confirming === 'codes') {
+          const next = await regenerate.mutateAsync(value.password)
+          setConfirming(null)
+          form.reset()
+          setCodes(next)
+          toast.success('New backup codes made; the old ones no longer work')
+        } else {
+          await disable.mutateAsync(value.password)
+          setConfirming(null)
+          form.reset()
+          await refreshSecurity()
+          toast.success('Two-factor sign-in is off')
+        }
+      } catch (error) {
+        confirmError(error)
+      }
+    },
+  })
+  const close = () => {
+    setConfirming(null)
+    form.reset()
+  }
 
   return (
     <div className="grid gap-3.5">
@@ -218,8 +247,7 @@ function Enabled() {
         onOpenChange={(open) => !open && close()}
         onSubmit={(e) => {
           e.preventDefault()
-          if (confirming === 'codes') regenerate.mutate()
-          else disable.mutate()
+          void form.handleSubmit()
         }}
         title={confirming === 'codes' ? 'Make new backup codes?' : 'Turn off two-factor sign-in?'}
         description={
@@ -231,7 +259,17 @@ function Enabled() {
         loading={regenerate.isPending || disable.isPending}
         size="md"
       >
-        <ConfirmPasswordField value={password} onChange={setPassword} autoFocus />
+        <form.Field
+          name="password"
+          children={(field) => (
+            <ConfirmPasswordField
+              value={field.state.value}
+              onChange={field.handleChange}
+              onBlur={field.handleBlur}
+              autoFocus
+            />
+          )}
+        />
       </SimpleAlertScrollableDialogForm>
     </div>
   )
@@ -243,16 +281,22 @@ export default function TOTPSettings() {
   const [setup, setSetup] = React.useState<Models.TOTPSetup | null>(null)
   // Setup starts once the user confirms it's them (see ConfirmPasswordField).
   const [confirming, setConfirming] = React.useState(false)
-  const [password, setPassword] = React.useState('')
   const confirmError = useConfirmIdentityError()
   const enable = useMutation({
-    mutationFn: async () => (await services.auth.totpEnable(password)).data,
-    onSuccess: (next) => {
-      setSetup(next)
-      setConfirming(false)
-      setPassword('')
+    mutationFn: async (password: string) => (await services.auth.totpEnable(password)).data,
+  })
+  const form = useAppForm({
+    defaultValues: { password: '' },
+    onSubmit: async ({ value }) => {
+      try {
+        const next = await enable.mutateAsync(value.password)
+        setSetup(next)
+        setConfirming(false)
+        form.reset()
+      } catch (err) {
+        confirmError(err)
+      }
     },
-    onError: confirmError,
   })
   const enabled = data?.totp_enabled
 
@@ -293,11 +337,11 @@ export default function TOTPSettings() {
           open={confirming}
           onOpenChange={(open) => {
             setConfirming(open)
-            if (!open) setPassword('')
+            if (!open) form.reset()
           }}
           onSubmit={(e) => {
             e.preventDefault()
-            enable.mutate()
+            void form.handleSubmit()
           }}
           title="Set up two-factor sign-in"
           description="Next you scan a code with your authenticator app."
@@ -305,7 +349,17 @@ export default function TOTPSettings() {
           loading={enable.isPending}
           size="md"
         >
-          <ConfirmPasswordField value={password} onChange={setPassword} autoFocus />
+          <form.Field
+            name="password"
+            children={(field) => (
+              <ConfirmPasswordField
+                value={field.state.value}
+                onChange={field.handleChange}
+                onBlur={field.handleBlur}
+                autoFocus
+              />
+            )}
+          />
         </SimpleAlertScrollableDialogForm>
       </div>
     )

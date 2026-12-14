@@ -1,7 +1,8 @@
-import { NumberInput } from '@montara-mail/shared/block/common/number-input'
+import { useAppForm } from '@montara-mail/shared/hooks'
 import { toastAxiosError } from '@montara-mail/shared/lib/axios-error'
 import { elapsedPercent, isPast, monthDay } from '@montara-mail/shared/lib/date'
 import { formatRupiah } from '@montara-mail/shared/lib/string'
+import { requiredString } from '@montara-mail/shared/lib/validation'
 import { Button } from '@montara-mail/shared/ui/button'
 import { Card } from '@montara-mail/shared/ui/card'
 import {
@@ -10,11 +11,13 @@ import {
   DialogDescription,
   DialogTitle,
 } from '@montara-mail/shared/ui/dialog'
-import { Field, FieldDescription, FieldLabel } from '@montara-mail/shared/ui/field'
+import { FieldDescription } from '@montara-mail/shared/ui/field'
 import { Skeleton } from '@montara-mail/shared/ui/skeleton'
+import { useStore } from '@tanstack/react-form'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { CreditCard, ExternalLink, Loader2, Plus, Wallet } from 'lucide-react'
 import React from 'react'
+import z from 'zod'
 
 import type { Models } from '@/lib/api/models'
 
@@ -24,6 +27,16 @@ import TopupStatusBadge from './topup-status-badge'
 
 /** The smallest top-up; the amount is otherwise free-form rupiah. */
 const MIN_TOPUP_IDR = 10_000
+
+const WalletTopupSchema = z.object({
+  amount: requiredString('amount').refine(
+    (raw) => {
+      const num = Number(raw)
+      return Number.isInteger(num) && num >= MIN_TOPUP_IDR
+    },
+    `Minimum top-up is ${formatRupiah(MIN_TOPUP_IDR)}.`
+  ),
+})
 
 /** The tier's display name, the pricing page's words. */
 function planName(plan: string, unlimited: boolean) {
@@ -87,10 +100,27 @@ export default function PlanWalletCard() {
   const superUser = securityQuery.data?.super_user ?? false
 
   const [open, setOpen] = React.useState(false)
-  const [amount, setAmount] = React.useState('')
   const [checkout, setCheckout] = React.useState<Models.WalletTopup | null>(null)
   const payLink = React.useRef<HTMLAnchorElement>(null)
 
+  const form = useAppForm({
+    defaultValues: { amount: '' },
+    validators: { onSubmit: WalletTopupSchema, onChange: WalletTopupSchema },
+    onSubmit: async ({ value }) => {
+      const amountIdr = Number(value.amount)
+      if (!Number.isInteger(amountIdr) || amountIdr < MIN_TOPUP_IDR) return
+      try {
+        const t = await topup.mutateAsync({ amount_idr: amountIdr })
+        setCheckout(t)
+        setOpen(false)
+        form.reset()
+      } catch (error) {
+        toastAxiosError(error)
+      }
+    },
+  })
+
+  const amount = useStore(form.store, (state) => state.values.amount)
   const value = Number(amount)
   const valid = Number.isInteger(value) && value >= MIN_TOPUP_IDR
 
@@ -98,22 +128,6 @@ export default function PlanWalletCard() {
   React.useEffect(() => {
     if (active) void refetchQuota()
   }, [active, refetchQuota])
-
-  const startTopup = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!valid || topup.isPending) return
-    topup.mutate(
-      { amount_idr: value },
-      {
-        onError: toastAxiosError,
-        onSuccess: (t) => {
-          setCheckout(t)
-          setOpen(false)
-          setAmount('')
-        },
-      }
-    )
-  }
 
   const closeCheckout = () => {
     setCheckout(null)
@@ -306,11 +320,16 @@ export default function PlanWalletCard() {
         open={open}
         onOpenChange={(v) => {
           setOpen(v)
-          if (!v) setAmount('')
+          if (!v) form.reset()
         }}
       >
         <DialogContent className="gap-0 p-0 sm:max-w-md">
-          <form onSubmit={startTopup}>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              void form.handleSubmit()
+            }}
+          >
             <div className="grid gap-4 p-6">
               <div className="grid gap-1.5 pe-8">
                 <DialogTitle>Top up your wallet</DialogTitle>
@@ -319,30 +338,35 @@ export default function PlanWalletCard() {
                   Rp10.000.
                 </DialogDescription>
               </div>
-              <Field>
-                <FieldLabel htmlFor="wallet-topup-amount">Amount in rupiah</FieldLabel>
-                <NumberInput
-                  id="wallet-topup-amount"
-                  prefix="Rp"
-                  thousandSeparator="."
-                  decimalSeparator=","
-                  decimalScale={0}
-                  allowNegative={false}
-                  value={amount}
-                  onValueChange={setAmount}
-                  placeholder="Rp10.000"
+              <div className="grid gap-1.5">
+                <form.AppField
+                  name="amount"
+                  children={(field) => (
+                    <field.NumberField
+                      label="Amount in rupiah"
+                      prefix="Rp"
+                      thousandSeparator="."
+                      decimalSeparator=","
+                      decimalScale={0}
+                      allowNegative={false}
+                      placeholder="Rp10.000"
+                    />
+                  )}
                 />
                 <FieldDescription>You will be taken to BorderPay's QRIS checkout.</FieldDescription>
-              </Field>
+              </div>
             </div>
             <div className="flex flex-wrap justify-end gap-2 border-t p-4">
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={topup.isPending || !valid}>
-                {topup.isPending && <Loader2 className="animate-spin" aria-hidden />}
-                Continue to payment
-              </Button>
+              <form.AppForm>
+                <form.SubmitButton
+                  label="Continue to payment"
+                  disabled={!valid}
+                  className="h-9 px-4"
+                />
+              </form.AppForm>
             </div>
           </form>
         </DialogContent>

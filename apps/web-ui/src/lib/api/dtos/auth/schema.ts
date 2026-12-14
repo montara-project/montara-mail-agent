@@ -7,3 +7,10 @@ export const SignInSchema = z.object({
 })
 
 export type SignInDto = z.infer<typeof SignInSchema>
+
+export const TOTPVerifySchema = z.object({
+  code: requiredString('code'),
+  trust: z.boolean(),
+})
+
+export type TOTPVerifyDto = z.infer<typeof TOTPVerifySchema>

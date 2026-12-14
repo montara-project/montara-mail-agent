@@ -2,7 +2,7 @@ import type { NextConfig } from 'next'
 
 // The one outside origin is the analytics script (app/layout.tsx); inline
 // scripts stay allowed for the framework's hydration payloads.
-const ANALYTICS = 'https://analytics.masb0ymas.com'
+const ANALYTICS = 'https://analytics.montara.cc.cd'
 const CSP = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline' ${ANALYTICS}`,

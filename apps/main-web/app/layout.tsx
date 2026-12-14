@@ -102,8 +102,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         {/* Cookieless visit counts (see the Privacy Policy). */}
         <script
           defer
-          src="https://analytics.masb0ymas.com/script.js"
-          data-website-id="00f68333-a04a-4545-be39-495a293d3883"
+          src="https://analytics.montara.cc.cd/script.js"
+          data-website-id="cffbd519-e769-4ff0-a63d-a567d2357aca"
         />
       </head>
       <body>

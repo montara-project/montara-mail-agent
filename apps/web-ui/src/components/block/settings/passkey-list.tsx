@@ -1,14 +1,17 @@
+import { useAppForm } from '@montara-mail/shared/hooks'
 import { toastAxiosError } from '@montara-mail/shared/lib/axios-error'
 import { timeAgo } from '@montara-mail/shared/lib/date'
 import { describeUserAgent } from '@montara-mail/shared/lib/user-agent'
+import { requiredString } from '@montara-mail/shared/lib/validation'
 import { Button } from '@montara-mail/shared/ui/button'
-import { Field, FieldDescription, FieldLabel } from '@montara-mail/shared/ui/field'
-import { Input } from '@montara-mail/shared/ui/input'
+import { FieldDescription } from '@montara-mail/shared/ui/field'
 import { Skeleton } from '@montara-mail/shared/ui/skeleton'
+import { useStore } from '@tanstack/react-form'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Fingerprint, Plus, Trash2 } from 'lucide-react'
 import React from 'react'
 import { toast } from 'sonner'
+import z from 'zod'
 
 import type { Models } from '@/lib/api/models'
 
@@ -77,12 +80,35 @@ function PasskeyRow({ passkey }: { passkey: Models.Passkey }) {
   )
 }
 
+const PasskeyFormSchema = z.object({
+  name: requiredString('name').max(64, 'The name must be at most 64 characters.'),
+  password: z.string(),
+})
+
 /** Names the passkey, then hands over to the browser's passkey sheet. */
 function AddPasskeyDialog({ onClose }: { onClose: () => void }) {
-  const [name, setName] = React.useState(() => describeUserAgent(navigator.userAgent).name)
-  const [password, setPassword] = React.useState('')
   const create = useMutation(queries.passkeys.create())
   const confirmError = useConfirmIdentityError()
+  const form = useAppForm({
+    defaultValues: {
+      name: describeUserAgent(navigator.userAgent).name,
+      password: '',
+    },
+    validators: { onSubmit: PasskeyFormSchema, onChange: PasskeyFormSchema },
+    onSubmit: async ({ value }) => {
+      try {
+        const passkey = await create.mutateAsync({
+          name: value.name.trim(),
+          password: value.password,
+        })
+        toast.success(`${passkey.name} added`)
+        onClose()
+      } catch (error) {
+        if (!passkeyCancelled(error)) confirmError(error)
+      }
+    },
+  })
+  const name = useStore(form.store, (state) => state.values.name)
 
   return (
     <SimpleAlertScrollableDialogForm
@@ -90,18 +116,7 @@ function AddPasskeyDialog({ onClose }: { onClose: () => void }) {
       onOpenChange={(open) => !open && onClose()}
       onSubmit={(e) => {
         e.preventDefault()
-        create.mutate(
-          { name: name.trim(), password },
-          {
-            onSuccess: (passkey) => {
-              toast.success(`${passkey.name} added`)
-              onClose()
-            },
-            onError: (error) => {
-              if (!passkeyCancelled(error)) confirmError(error)
-            },
-          }
-        )
+        void form.handleSubmit()
       }}
       title="Add a passkey"
       description="Your device asks for your fingerprint, face or screen lock, and keeps the key."
@@ -110,18 +125,23 @@ function AddPasskeyDialog({ onClose }: { onClose: () => void }) {
       disabled={!name.trim()}
       size="md"
     >
-      <Field className="gap-1.5">
-        <FieldLabel htmlFor="passkey-name">Name</FieldLabel>
-        <Input
-          id="passkey-name"
-          value={name}
-          maxLength={64}
-          autoFocus
-          onChange={(e) => setName(e.target.value)}
+      <div className="grid gap-1.5">
+        <form.AppField
+          name="name"
+          children={(field) => <field.TextField label="Name" maxLength={64} autoFocus />}
         />
         <FieldDescription>So you can tell your passkeys apart.</FieldDescription>
-      </Field>
-      <ConfirmPasswordField value={password} onChange={setPassword} />
+      </div>
+      <form.Field
+        name="password"
+        children={(field) => (
+          <ConfirmPasswordField
+            value={field.state.value}
+            onChange={field.handleChange}
+            onBlur={field.handleBlur}
+          />
+        )}
+      />
     </SimpleAlertScrollableDialogForm>
   )
 }

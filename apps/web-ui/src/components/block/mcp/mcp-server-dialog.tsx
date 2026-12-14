@@ -1,3 +1,4 @@
+import { useAppForm } from '@montara-mail/shared/hooks'
 import { axiosErrorMessage, toastAxiosError } from '@montara-mail/shared/lib/axios-error'
 import { cn } from '@montara-mail/shared/lib/utils'
 import { Button } from '@montara-mail/shared/ui/button'
@@ -10,10 +11,12 @@ import {
 import { Field, FieldDescription, FieldLabel } from '@montara-mail/shared/ui/field'
 import { Input } from '@montara-mail/shared/ui/input'
 import { Textarea } from '@montara-mail/shared/ui/textarea'
+import { useStore } from '@tanstack/react-form'
 import { useMutation } from '@tanstack/react-query'
 import { Braces, Plug, Plus, Trash2 } from 'lucide-react'
 import React from 'react'
 import { toast } from 'sonner'
+import z from 'zod'
 
 import type { Models } from '@/lib/api/models'
 import type { MCPPair, MCPServerBody } from '@/lib/api/services/types/mcp-server'
@@ -126,6 +129,42 @@ function toBody(draft: Draft): MCPServerBody {
     headers: draft.kind === 'http' ? normalizePairs(draft.headers) : [],
   }
 }
+
+const MCPPairSchema = z.object({
+  name: z.string(),
+  value: z.string(),
+})
+
+const MCPServerFormSchema = z
+  .object({
+    kind: z.enum(['hosted', 'http', 'command']),
+    name: z
+      .string()
+      .trim()
+      .regex(NAME_PATTERN, 'Name the server with lowercase letters, digits, - and _.'),
+    url: z.string(),
+    headers: z.array(MCPPairSchema),
+    command: z.string(),
+    args: z.string(),
+    env: z.array(MCPPairSchema),
+  })
+  .superRefine((value, ctx) => {
+    if (value.kind === 'command') {
+      if (!value.command.trim()) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['command'],
+          message: 'Enter the command to run.',
+        })
+      }
+    } else if (!/^https?:\/\/\S+$/.test(value.url.trim())) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['url'],
+        message: 'Enter the server URL.',
+      })
+    }
+  })
 
 /** What's missing before the draft can be saved or tested, if anything. */
 function draftError(draft: Draft) {
@@ -254,9 +293,6 @@ export default function MCPServerDialog({
   server?: Models.MCPServer
   commandAllowed: boolean
 }) {
-  const [draft, setDraft] = React.useState<Draft>(() =>
-    server ? fromServer(server) : emptyDraft('http')
-  )
   const [importing, setImporting] = React.useState(false)
   const [importText, setImportText] = React.useState('')
   const [importError, setImportError] = React.useState<string>()
@@ -266,7 +302,47 @@ export default function MCPServerDialog({
   const update = useMutation(queries.mcpServers.update(server?.id ?? ''))
   const test = useMutation(queries.mcpServers.testDraft(organizationId))
   const oauthStart = useMutation(queries.mcpServers.oauthStart())
-  const saving = create.isPending || update.isPending || oauthStart.isPending
+
+  const form = useAppForm({
+    defaultValues: server ? fromServer(server) : emptyDraft('http'),
+    validators: { onSubmit: MCPServerFormSchema, onChange: MCPServerFormSchema },
+    onSubmit: async ({ value }) => {
+      if (draftError(value)) return
+      try {
+        const body = toBody(value)
+        const saved = server ? await update.mutateAsync(body) : await create.mutateAsync(body)
+        if (saved.kind === 'hosted' && saved.status === 'needs_auth') {
+          // The sign-in returns to this page, which toasts how it went. The
+          // server is saved either way, so a failed start closes the dialog
+          // and leaves Connect on its row.
+          try {
+            const { auth_url } = await oauthStart.mutateAsync(saved.id)
+            window.location.assign(auth_url)
+          } catch (err) {
+            toast.warning(
+              `${saved.name} was saved, but its sign-in couldn't start: ${axiosErrorMessage(err)}`
+            )
+            onOpenChange(false)
+          }
+          return
+        }
+        if (saved.status === 'connected') {
+          toast.success(`${saved.name}: ${saved.tools.length} tools synced`)
+        } else if (saved.status === 'error') {
+          toast.warning(`${saved.name} was saved, but: ${saved.status_message}`)
+        } else {
+          toast.success(`${saved.name} saved`)
+        }
+        onOpenChange(false)
+      } catch (err) {
+        toastAxiosError(err)
+      }
+    },
+  })
+
+  const draft = useStore(form.store, (state) => state.values)
+  const isSubmitting = useStore(form.store, (state) => state.isSubmitting)
+  const saving = isSubmitting || create.isPending || update.isPending || oauthStart.isPending
 
   const kind = KINDS.find((k) => k.kind === draft.kind)!
   const error = draftError(draft)
@@ -274,22 +350,20 @@ export default function MCPServerDialog({
   if (saving) submitLabel = 'Saving…'
   else if (server) submitLabel = 'Save'
   else if (draft.kind === 'hosted') submitLabel = 'Add and sign in'
-  const patch = (next: Partial<Draft>) => {
-    setDraft((d) => ({ ...d, ...next }))
-    test.reset()
-  }
 
   // A name follows the URL's host until the user types one.
-  const setURL = (url: string) => {
-    let name = draft.name
+  const handleURLChange = (url: string) => {
+    test.reset()
     if (!nameTouched) {
       try {
-        name = slugify(new URL(url).hostname.replace(/^(www|mcp|api)\./, '').split('.')[0] ?? '')
+        const slug = slugify(
+          new URL(url).hostname.replace(/^(www|mcp|api)\./, '').split('.')[0] ?? ''
+        )
+        form.setFieldValue('name', slug)
       } catch {
         // Not a URL yet; leave the name.
       }
     }
-    patch({ url, name })
   }
 
   const runImport = () => {
@@ -297,46 +371,13 @@ export default function MCPServerDialog({
       const next = parseImport(importText)
       if (next.kind === 'command' && !commandAllowed)
         throw new Error('This is a command server, which only a super user can add.')
-      setDraft(next)
+      form.reset(next)
+      test.reset()
       setNameTouched(!!next.name)
       setImporting(false)
       setImportError(undefined)
     } catch (e) {
       setImportError(e instanceof SyntaxError ? "That isn't valid JSON." : (e as Error).message)
-    }
-  }
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (error) return
-    try {
-      const body = toBody(draft)
-      const saved = server ? await update.mutateAsync(body) : await create.mutateAsync(body)
-      if (saved.kind === 'hosted' && saved.status === 'needs_auth') {
-        // The sign-in returns to this page, which toasts how it went. The
-        // server is saved either way, so a failed start closes the dialog
-        // and leaves Connect on its row.
-        try {
-          const { auth_url } = await oauthStart.mutateAsync(saved.id)
-          window.location.assign(auth_url)
-        } catch (err) {
-          toast.warning(
-            `${saved.name} was saved, but its sign-in couldn't start: ${axiosErrorMessage(err)}`
-          )
-          onOpenChange(false)
-        }
-        return
-      }
-      if (saved.status === 'connected') {
-        toast.success(`${saved.name}: ${saved.tools.length} tools synced`)
-      } else if (saved.status === 'error') {
-        toast.warning(`${saved.name} was saved, but: ${saved.status_message}`)
-      } else {
-        toast.success(`${saved.name} saved`)
-      }
-      onOpenChange(false)
-    } catch (err) {
-      toastAxiosError(err)
     }
   }
 
@@ -354,7 +395,10 @@ export default function MCPServerDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] gap-0 overflow-hidden p-0 sm:max-w-3xl">
         <form
-          onSubmit={submit}
+          onSubmit={(e) => {
+            e.preventDefault()
+            void form.handleSubmit()
+          }}
           className="grid min-h-0 sm:min-h-[30rem] sm:grid-cols-[13rem_minmax(0,1fr)]"
         >
           <nav
@@ -380,7 +424,8 @@ export default function MCPServerDialog({
                     title={locked ? 'Only a super user can add a command server' : undefined}
                     onClick={() => {
                       setImporting(false)
-                      patch({ kind: k.kind })
+                      form.setFieldValue('kind', k.kind)
+                      test.reset()
                     }}
                     className={cn(
                       'flex shrink-0 items-center justify-between gap-3 rounded-control px-2.5 py-2 text-start text-sm transition-colors outline-none focus-visible:ring-[0.1875rem] focus-visible:ring-ring/30 disabled:cursor-not-allowed',
@@ -456,84 +501,108 @@ export default function MCPServerDialog({
                     <DialogDescription>{kind.description}</DialogDescription>
                   </div>
 
-                  <Field>
-                    <FieldLabel htmlFor="mcp-name">Name</FieldLabel>
-                    <Input
-                      id="mcp-name"
-                      placeholder="server-name"
-                      autoComplete="off"
-                      className="font-mono"
-                      maxLength={32}
-                      value={draft.name}
-                      onChange={(e) => {
-                        setNameTouched(true)
-                        patch({ name: e.target.value.toLowerCase() })
-                      }}
+                  <div className="grid gap-1.5">
+                    <form.AppField
+                      name="name"
+                      children={(field) => (
+                        <field.TextField
+                          label="Name"
+                          placeholder="server-name"
+                          autoComplete="off"
+                          className="font-mono"
+                          maxLength={32}
+                          onChange={(value) => {
+                            setNameTouched(true)
+                            test.reset()
+                            const lower = value.toLowerCase()
+                            if (lower !== value) form.setFieldValue('name', lower)
+                          }}
+                        />
+                      )}
                     />
                     <FieldDescription>
                       Lowercase letters, digits, - and _. The assistant sees tools as mcp__
                       {draft.name || 'name'}__tool.
                     </FieldDescription>
-                  </Field>
+                  </div>
 
                   {draft.kind === 'command' ? (
                     <>
-                      <Field>
-                        <FieldLabel htmlFor="mcp-command">Command</FieldLabel>
-                        <Input
-                          id="mcp-command"
-                          placeholder="npx"
-                          autoComplete="off"
-                          className="font-mono"
-                          value={draft.command}
-                          onChange={(e) => patch({ command: e.target.value })}
-                        />
-                      </Field>
-                      <Field>
-                        <FieldLabel htmlFor="mcp-args">Arguments</FieldLabel>
-                        <Textarea
-                          id="mcp-args"
-                          rows={3}
-                          className="font-mono text-xs"
-                          placeholder={'-y\n@modelcontextprotocol/server-everything'}
-                          value={draft.args}
-                          onChange={(e) => patch({ args: e.target.value })}
-                        />
-                        <FieldDescription>One argument per line.</FieldDescription>
-                      </Field>
-                      <PairRows
-                        label="Environment"
-                        pairs={draft.env}
-                        onChange={(env) => patch({ env })}
-                        namePlaceholder="API_KEY"
-                        valuePlaceholder={server ? 'Saved; leave empty to keep it' : 'value'}
-                        addLabel="Add variable"
+                      <form.AppField
+                        name="command"
+                        children={(field) => (
+                          <field.TextField
+                            label="Command"
+                            placeholder="npx"
+                            autoComplete="off"
+                            className="font-mono"
+                            onChange={() => test.reset()}
+                          />
+                        )}
+                      />
+                      <form.AppField
+                        name="args"
+                        children={(field) => (
+                          <field.TextareaField
+                            label="Arguments"
+                            rows={3}
+                            className="font-mono text-xs"
+                            placeholder={'-y\n@modelcontextprotocol/server-everything'}
+                            description="One argument per line."
+                            onChange={() => test.reset()}
+                          />
+                        )}
+                      />
+                      <form.Field
+                        name="env"
+                        children={(field) => (
+                          <PairRows
+                            label="Environment"
+                            pairs={field.state.value}
+                            onChange={(env) => {
+                              field.handleChange(env)
+                              test.reset()
+                            }}
+                            namePlaceholder="API_KEY"
+                            valuePlaceholder={server ? 'Saved; leave empty to keep it' : 'value'}
+                            addLabel="Add variable"
+                          />
+                        )}
                       />
                     </>
                   ) : (
                     <>
-                      <Field>
-                        <FieldLabel htmlFor="mcp-url">URL</FieldLabel>
-                        <Input
-                          id="mcp-url"
-                          inputMode="url"
-                          autoComplete="off"
-                          className="font-mono"
-                          placeholder="https://example.com/mcp"
-                          value={draft.url}
-                          onChange={(e) => setURL(e.target.value)}
-                        />
-                      </Field>
+                      <form.AppField
+                        name="url"
+                        children={(field) => (
+                          <field.TextField
+                            label="URL"
+                            inputMode="url"
+                            autoComplete="off"
+                            className="font-mono"
+                            placeholder="https://example.com/mcp"
+                            onChange={handleURLChange}
+                          />
+                        )}
+                      />
                       {draft.kind === 'http' && (
-                        <PairRows
-                          label="Headers"
-                          pairs={draft.headers}
-                          onChange={(headers) => patch({ headers })}
-                          namePlaceholder="Authorization"
-                          valuePlaceholder={
-                            server ? 'Saved; leave empty to keep it' : 'Bearer token'
-                          }
-                          addLabel="Add header"
+                        <form.Field
+                          name="headers"
+                          children={(field) => (
+                            <PairRows
+                              label="Headers"
+                              pairs={field.state.value}
+                              onChange={(headers) => {
+                                field.handleChange(headers)
+                                test.reset()
+                              }}
+                              namePlaceholder="Authorization"
+                              valuePlaceholder={
+                                server ? 'Saved; leave empty to keep it' : 'Bearer token'
+                              }
+                              addLabel="Add header"
+                            />
+                          )}
                         />
                       )}
                     </>
@@ -573,9 +642,14 @@ export default function MCPServerDialog({
                         {error}
                       </p>
                     )}
-                    <Button type="submit" disabled={!!error || saving} title={error}>
-                      {submitLabel}
-                    </Button>
+                    <form.AppForm>
+                      <form.SubmitButton
+                        label={submitLabel}
+                        disabled={!!error}
+                        title={error}
+                        className="h-9 px-4"
+                      />
+                    </form.AppForm>
                   </div>
                 </div>
               </>

@@ -17,10 +17,12 @@ import { getQueryClient } from '@/lib/providers/react-query'
 export function ConfirmPasswordField({
   value,
   onChange,
+  onBlur,
   autoFocus,
 }: {
   value: string
   onChange: (value: string) => void
+  onBlur?: () => void
   autoFocus?: boolean
 }) {
   const { data } = useQuery(queries.profile.security())
@@ -42,6 +44,7 @@ export function ConfirmPasswordField({
         required
         autoFocus={autoFocus}
         value={value}
+        onBlur={onBlur}
         onChange={(e) => onChange(e.target.value)}
       />
       <FieldDescription>Confirm it's you before changing how you sign in.</FieldDescription>
