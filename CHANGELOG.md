@@ -3,6 +3,17 @@
 All notable changes to this project are documented in this file. Versions follow the git tags (`v*`); Docker images are published to ghcr.io with the same version.
 
 
+## [1.12.0](https://github.com/montara-project/montara-mail-agent/compare/v1.11.0...v1.12.0) (2026-12-14)
+
+### Features
+
+* **analytics:** use analytics.montara.cc.cd across web apps ([56cd396](https://github.com/montara-project/montara-mail-agent/commit/56cd39680ba962273d4497268cc994b4d7c25e72))
+
+### Bug Fixes
+
+* **deps:** bump go 1.27.5 and override vulnerable deps ([7b14b7b](https://github.com/montara-project/montara-mail-agent/commit/7b14b7bdf05f4bc93dec231867dbd3cd16cf9e0d))
+* update security audit yml ([9239d45](https://github.com/montara-project/montara-mail-agent/commit/9239d45e4cb49cbe78837ea9c0baed3ac383064d))
+
 ## [1.11.0](https://github.com/montara-project/montara-mail-agent/compare/v1.10.0...v1.11.0) (2026-12-08)
 
 ### ⚠ BREAKING CHANGES
