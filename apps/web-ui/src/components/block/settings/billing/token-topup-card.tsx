@@ -1,4 +1,5 @@
 import { NumberInput } from '@montara-mail/shared/block/common/number-input'
+import { useAppForm } from '@montara-mail/shared/hooks'
 import { toastAxiosError } from '@montara-mail/shared/lib/axios-error'
 import { formatRupiah } from '@montara-mail/shared/lib/string'
 import { cn } from '@montara-mail/shared/lib/utils'
@@ -11,8 +12,9 @@ import {
   DialogTitle,
 } from '@montara-mail/shared/ui/dialog'
 import { Skeleton } from '@montara-mail/shared/ui/skeleton'
+import { useStore } from '@tanstack/react-form'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { ExternalLink, Loader2, QrCode, Sparkles, Tag, Wallet, Zap } from 'lucide-react'
+import { ExternalLink, QrCode, Sparkles, Tag, Wallet, Zap } from 'lucide-react'
 import React from 'react'
 import { toast } from 'sonner'
 
@@ -55,35 +57,40 @@ function PayDialog({
   const buy = useMutation(queries.quota.createTopup())
   const balance = walletQuery.data?.balance_idr
   const covered = balance !== undefined && balance >= total
-  const [method, setMethod] = React.useState<Method>('wallet')
+  const [checkout, setCheckout] = React.useState<string | null>(null)
+  const payLink = React.useRef<HTMLAnchorElement>(null)
+
+  const form = useAppForm({
+    defaultValues: { method: 'wallet' as Method },
+    onSubmit: async ({ value }) => {
+      const selected: Method =
+        value.method === 'wallet' && balance !== undefined && !covered ? 'gateway' : value.method
+      try {
+        const result = await buy.mutateAsync({ tokens: tokens * 1_000_000, method: selected })
+        onPaid()
+        if (result.pay_url) {
+          setCheckout(result.pay_url)
+          return
+        }
+        // The wallet, the balance and the ledger refetch through the mutation's invalidations.
+        toast.success(`${millions(tokens)} tokens added to your balance`)
+        close()
+      } catch (error) {
+        toastAxiosError(error)
+      }
+    },
+  })
+
+  const method = useStore(form.store, (state) => state.values.method)
   // A wallet that can't cover the total leaves the gateway as the only way.
   const chosen: Method =
     method === 'wallet' && balance !== undefined && !covered ? 'gateway' : method
-  const [checkout, setCheckout] = React.useState<string | null>(null)
-  const payLink = React.useRef<HTMLAnchorElement>(null)
 
   const close = () => {
     onOpenChange(false)
     setCheckout(null)
+    form.reset()
   }
-
-  const pay = () =>
-    buy.mutate(
-      { tokens: tokens * 1_000_000, method: chosen },
-      {
-        onSuccess: (result) => {
-          onPaid()
-          if (result.pay_url) {
-            setCheckout(result.pay_url)
-            return
-          }
-          // The wallet, the balance and the ledger refetch through the mutation's invalidations.
-          toast.success(`${millions(tokens)} tokens added to your balance`)
-          close()
-        },
-        onError: toastAxiosError,
-      }
-    )
 
   const options: {
     value: Method
@@ -115,60 +122,18 @@ function PayDialog({
   return (
     <Dialog open={open} onOpenChange={(next) => !next && close()}>
       <DialogContent className="gap-0 p-0 sm:max-w-md">
-        <div className="grid gap-4 p-6">
-          <div className="grid gap-1.5 pe-8">
-            <DialogTitle>
-              {checkout ? 'Complete your purchase' : `Buy ${millions(tokens)} tokens`}
-            </DialogTitle>
-            <DialogDescription>
-              {checkout
-                ? 'Scan the QRIS or pay at the BorderPay checkout. The tokens land in your balance once it is paid.'
-                : `${formatRupiah(total)} at ${formatRupiah(IDR_PER_MILLION)} per 1M tokens. Choose how to pay.`}
-            </DialogDescription>
-          </div>
-          {!checkout && (
-            <div role="radiogroup" aria-label="Payment method" className="grid gap-2">
-              {options.map((option) => (
-                // The title inside names the radio; the rule can't see text that comes from a variable.
-                // oxlint-disable-next-line jsx-a11y/label-has-associated-control
-                <label
-                  key={option.value}
-                  className={cn(
-                    'has-[:focus-visible]:ring-ring/50 flex items-start gap-3 rounded-[0.5625rem] border px-3 py-2.5 has-[:focus-visible]:ring-[0.1875rem]',
-                    chosen === option.value
-                      ? 'border-accent-ink/40 bg-accent-ink/6'
-                      : 'border-border',
-                    option.disabled
-                      ? 'cursor-not-allowed opacity-60'
-                      : 'hover:bg-accent/50 cursor-pointer'
-                  )}
-                >
-                  <input
-                    type="radio"
-                    name="token-payment"
-                    value={option.value}
-                    checked={chosen === option.value}
-                    disabled={option.disabled}
-                    onChange={() => setMethod(option.value)}
-                    className="accent-accent-ink mt-0.5 size-3.5 shrink-0"
-                  />
-                  <option.icon className="text-ink-3 mt-px size-4 shrink-0" aria-hidden />
-                  <span className="grid min-w-0 gap-0.5">
-                    <span className="text-[0.84375rem] leading-[1.0625rem] font-semibold">
-                      {option.title}
-                    </span>
-                    <span className="text-ink-3 text-[0.75rem] leading-[0.9375rem] tabular-nums">
-                      {option.note}
-                    </span>
-                  </span>
-                </label>
-              ))}
+        {checkout ? (
+          <>
+            <div className="grid gap-4 p-6">
+              <div className="grid gap-1.5 pe-8">
+                <DialogTitle>Complete your purchase</DialogTitle>
+                <DialogDescription>
+                  Scan the QRIS or pay at the BorderPay checkout. The tokens land in your balance
+                  once it is paid.
+                </DialogDescription>
+              </div>
             </div>
-          )}
-        </div>
-        <div className="flex flex-wrap justify-end gap-2 border-t p-4">
-          {checkout ? (
-            <>
+            <div className="flex flex-wrap justify-end gap-2 border-t p-4">
               <Button variant="outline" onClick={close}>
                 Done
               </Button>
@@ -179,19 +144,79 @@ function PayDialog({
                   Open the payment page
                 </a>
               </Button>
-            </>
-          ) : (
-            <>
-              <Button variant="outline" onClick={close}>
+            </div>
+          </>
+        ) : (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              void form.handleSubmit()
+            }}
+          >
+            <div className="grid gap-4 p-6">
+              <div className="grid gap-1.5 pe-8">
+                <DialogTitle>{`Buy ${millions(tokens)} tokens`}</DialogTitle>
+                <DialogDescription>
+                  {`${formatRupiah(total)} at ${formatRupiah(IDR_PER_MILLION)} per 1M tokens. Choose how to pay.`}
+                </DialogDescription>
+              </div>
+              <form.Field
+                name="method"
+                children={(field) => (
+                  <div role="radiogroup" aria-label="Payment method" className="grid gap-2">
+                    {options.map((option) => (
+                      // The title inside names the radio; the rule can't see text that comes from a variable.
+                      // oxlint-disable-next-line jsx-a11y/label-has-associated-control
+                      <label
+                        key={option.value}
+                        className={cn(
+                          'has-[:focus-visible]:ring-ring/50 flex items-start gap-3 rounded-[0.5625rem] border px-3 py-2.5 has-[:focus-visible]:ring-[0.1875rem]',
+                          chosen === option.value
+                            ? 'border-accent-ink/40 bg-accent-ink/6'
+                            : 'border-border',
+                          option.disabled
+                            ? 'cursor-not-allowed opacity-60'
+                            : 'hover:bg-accent/50 cursor-pointer'
+                        )}
+                      >
+                        <input
+                          type="radio"
+                          name={field.name}
+                          value={option.value}
+                          checked={chosen === option.value}
+                          disabled={option.disabled}
+                          onChange={() => field.handleChange(option.value)}
+                          className="accent-accent-ink mt-0.5 size-3.5 shrink-0"
+                        />
+                        <option.icon className="text-ink-3 mt-px size-4 shrink-0" aria-hidden />
+                        <span className="grid min-w-0 gap-0.5">
+                          <span className="text-[0.84375rem] leading-[1.0625rem] font-semibold">
+                            {option.title}
+                          </span>
+                          <span className="text-ink-3 text-[0.75rem] leading-[0.9375rem] tabular-nums">
+                            {option.note}
+                          </span>
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+              />
+            </div>
+            <div className="flex flex-wrap justify-end gap-2 border-t p-4">
+              <Button type="button" variant="outline" onClick={close}>
                 Cancel
               </Button>
-              <Button disabled={buy.isPending || balance === undefined} onClick={pay}>
-                {buy.isPending && <Loader2 className="animate-spin" aria-hidden />}
-                {chosen === 'wallet' ? `Pay ${formatRupiah(total)}` : 'Continue to payment'}
-              </Button>
-            </>
-          )}
-        </div>
+              <form.AppForm>
+                <form.SubmitButton
+                  label={chosen === 'wallet' ? `Pay ${formatRupiah(total)}` : 'Continue to payment'}
+                  disabled={balance === undefined}
+                  className="h-9 px-4"
+                />
+              </form.AppForm>
+            </div>
+          </form>
+        )}
       </DialogContent>
     </Dialog>
   )
@@ -205,15 +230,20 @@ export default function TokenTopUpCard() {
 
   // The selection: the custom field wins while it carries a value; otherwise
   // the pressed preset.
-  const [custom, setCustom] = React.useState('')
-  const [preset, setPreset] = React.useState<number>(PRESETS[0])
+  const form = useAppForm({
+    defaultValues: { custom: '', preset: PRESETS[0] as number },
+    onSubmit: () => {
+      if (valid) setPaying(true)
+    },
+  })
+  const { custom, preset } = useStore(form.store, (state) => state.values)
   const value = custom !== '' ? Number(custom) : preset
   const valid = value !== null && Number.isInteger(value) && value >= MIN_MILLIONS
   const total = valid ? value * IDR_PER_MILLION : 0
 
   const pickPreset = (n: number) => {
-    setPreset(n)
-    setCustom('')
+    form.setFieldValue('preset', n)
+    form.setFieldValue('custom', '')
   }
 
   return (
@@ -231,121 +261,134 @@ export default function TokenTopUpCard() {
         </span>
       </div>
 
-      <div className="grid content-start gap-3.5 border-t border-input px-[1.125rem] py-4">
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {PRESETS.map((n) => {
-            const selected = custom === '' && preset === n
-            return (
-              <button
-                key={n}
-                type="button"
-                aria-pressed={selected}
-                onClick={() => pickPreset(n)}
-                className={cn(
-                  'focus-visible:ring-ring/50 grid content-start gap-1 rounded-[0.5625rem] border px-3 py-2.5 text-start outline-none focus-visible:ring-[0.1875rem]',
-                  selected
-                    ? 'border-accent-ink/40 bg-accent-ink/6'
-                    : 'border-border bg-muted hover:bg-accent'
-                )}
-              >
-                <span className="flex items-center justify-between gap-1">
-                  <span
-                    className={cn(
-                      'text-xs leading-4 font-bold whitespace-nowrap',
-                      selected ? 'text-accent-soft dark:text-accent-ink' : 'text-foreground'
-                    )}
-                  >
-                    {n}M tokens
-                  </span>
-                  {n === MIN_MILLIONS && (
-                    <span
-                      className={cn(
-                        'rounded-[0.25rem] px-1 py-px font-mono text-[0.6875rem] font-semibold tracking-[0.03125rem] uppercase',
-                        selected
-                          ? 'text-accent-soft dark:text-accent-ink bg-accent-ink/6'
-                          : 'bg-foreground/8 text-ink-3'
-                      )}
-                    >
-                      Min
-                    </span>
-                  )}
-                </span>
-                <span
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          void form.handleSubmit()
+        }}
+      >
+        <div className="grid content-start gap-3.5 border-t border-input px-[1.125rem] py-4">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {PRESETS.map((n) => {
+              const selected = custom === '' && preset === n
+              return (
+                <button
+                  key={n}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => pickPreset(n)}
                   className={cn(
-                    'font-mono text-[0.6875rem] font-semibold tabular-nums',
-                    selected ? 'text-accent-soft dark:text-accent-ink' : 'text-ink-3'
+                    'focus-visible:ring-ring/50 grid content-start gap-1 rounded-[0.5625rem] border px-3 py-2.5 text-start outline-none focus-visible:ring-[0.1875rem]',
+                    selected
+                      ? 'border-accent-ink/40 bg-accent-ink/6'
+                      : 'border-border bg-muted hover:bg-accent'
                   )}
                 >
-                  {formatRupiah(n * IDR_PER_MILLION)}
-                </span>
-              </button>
-            )
-          })}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-          <div className="border-border bg-background flex w-[17.25rem] max-w-full items-center gap-1.5 rounded-[0.5rem] border px-[0.6875rem] py-2">
-            <label htmlFor="token-topup-custom" className="sr-only">
-              Custom amount in millions of tokens
-            </label>
-            <span className="text-ink-faint text-[0.75rem]" aria-hidden="true">
-              Custom
-            </span>
-            <NumberInput
-              id="token-topup-custom"
-              decimalScale={0}
-              thousandSeparator="."
-              decimalSeparator=","
-              allowNegative={false}
-              value={custom}
-              onValueChange={setCustom}
-              placeholder={String(preset)}
-              className="h-auto min-w-0 flex-1 rounded-none border-0 bg-transparent p-0 text-xs font-bold shadow-none placeholder:text-ink-3 focus-visible:ring-0"
-            />
-            <span className="text-muted-foreground text-[0.75rem] font-medium whitespace-nowrap">
-              M tokens
-            </span>
+                  <span className="flex items-center justify-between gap-1">
+                    <span
+                      className={cn(
+                        'text-xs leading-4 font-bold whitespace-nowrap',
+                        selected ? 'text-accent-soft dark:text-accent-ink' : 'text-foreground'
+                      )}
+                    >
+                      {n}M tokens
+                    </span>
+                    {n === MIN_MILLIONS && (
+                      <span
+                        className={cn(
+                          'rounded-[0.25rem] px-1 py-px font-mono text-[0.6875rem] font-semibold tracking-[0.03125rem] uppercase',
+                          selected
+                            ? 'text-accent-soft dark:text-accent-ink bg-accent-ink/6'
+                            : 'bg-foreground/8 text-ink-3'
+                        )}
+                      >
+                        Min
+                      </span>
+                    )}
+                  </span>
+                  <span
+                    className={cn(
+                      'font-mono text-[0.6875rem] font-semibold tabular-nums',
+                      selected ? 'text-accent-soft dark:text-accent-ink' : 'text-ink-3'
+                    )}
+                  >
+                    {formatRupiah(n * IDR_PER_MILLION)}
+                  </span>
+                </button>
+              )
+            })}
           </div>
-          <p className="text-ink-3 text-[0.71875rem]">Min. 10M tokens = Rp10.000 · steps of 1M</p>
-        </div>
-      </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-t border-input px-[1.125rem] py-[0.6875rem]">
-        <div className="text-ink-3 text-[0.71875rem]">
-          Wallet ·{' '}
-          {walletQuery.data ? (
-            <span className="tabular-nums">{formatRupiah(walletQuery.data.balance_idr)}</span>
-          ) : (
-            <Skeleton className="inline-block h-3.5 w-16 align-middle" />
-          )}{' '}
-          available
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <div className="border-border bg-background flex w-[17.25rem] max-w-full items-center gap-1.5 rounded-[0.5rem] border px-[0.6875rem] py-2">
+              <label htmlFor="token-topup-custom" className="sr-only">
+                Custom amount in millions of tokens
+              </label>
+              <span className="text-ink-faint text-[0.75rem]" aria-hidden="true">
+                Custom
+              </span>
+              <form.Field
+                name="custom"
+                children={(field) => (
+                  <NumberInput
+                    id="token-topup-custom"
+                    decimalScale={0}
+                    thousandSeparator="."
+                    decimalSeparator=","
+                    allowNegative={false}
+                    value={field.state.value}
+                    onBlur={field.handleBlur}
+                    onValueChange={field.handleChange}
+                    placeholder={String(preset)}
+                    className="h-auto min-w-0 flex-1 rounded-none border-0 bg-transparent p-0 text-xs font-bold shadow-none placeholder:text-ink-3 focus-visible:ring-0"
+                  />
+                )}
+              />
+              <span className="text-muted-foreground text-[0.75rem] font-medium whitespace-nowrap">
+                M tokens
+              </span>
+            </div>
+            <p className="text-ink-3 text-[0.71875rem]">Min. 10M tokens = Rp10.000 · steps of 1M</p>
+          </div>
         </div>
-        <div className="flex items-center gap-3">
-          <span className="flex items-baseline gap-[0.3125rem]">
-            <span className="text-ink-3 text-[0.71875rem]">Total</span>
-            <span className="text-[0.875rem] font-bold tabular-nums">
-              {valid ? formatRupiah(total) : '–'}
+
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-t border-input px-[1.125rem] py-[0.6875rem]">
+          <div className="text-ink-3 text-[0.71875rem]">
+            Wallet ·{' '}
+            {walletQuery.data ? (
+              <span className="tabular-nums">{formatRupiah(walletQuery.data.balance_idr)}</span>
+            ) : (
+              <Skeleton className="inline-block h-3.5 w-16 align-middle" />
+            )}{' '}
+            available
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="flex items-baseline gap-[0.3125rem]">
+              <span className="text-ink-3 text-[0.71875rem]">Total</span>
+              <span className="text-[0.875rem] font-bold tabular-nums">
+                {valid ? formatRupiah(total) : '–'}
+              </span>
             </span>
-          </span>
-          <Button
-            size="sm"
-            // Dark text: white on the accent is 3.4:1, short of AA.
-            className="bg-accent-ink hover:bg-accent-ink/90 h-[1.6875rem] gap-[0.3125rem] rounded-[0.4375rem] px-[0.6875rem] text-[0.75rem] font-bold text-[#0a0a0a] shadow-none"
-            disabled={!valid}
-            onClick={() => setPaying(true)}
-          >
-            <Zap className="size-[0.6875rem]" aria-hidden />
-            {`Buy ${millions(value)} tokens`}
-          </Button>
+            <Button
+              type="submit"
+              size="sm"
+              // Dark text: white on the accent is 3.4:1, short of AA.
+              className="bg-accent-ink hover:bg-accent-ink/90 h-[1.6875rem] gap-[0.3125rem] rounded-[0.4375rem] px-[0.6875rem] text-[0.75rem] font-bold text-[#0a0a0a] shadow-none"
+              disabled={!valid}
+            >
+              <Zap className="size-[0.6875rem]" aria-hidden />
+              {`Buy ${millions(value)} tokens`}
+            </Button>
+          </div>
         </div>
-      </div>
+      </form>
       {valid && (
         <PayDialog
           tokens={value}
           total={total}
           open={paying}
           onOpenChange={setPaying}
-          onPaid={() => setCustom('')}
+          onPaid={() => form.setFieldValue('custom', '')}
         />
       )}
     </Card>

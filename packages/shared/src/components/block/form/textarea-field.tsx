@@ -4,7 +4,7 @@ import { useFieldContext, useVisibleFieldErrors } from '../../../hooks/form-cont
 import { Field, FieldDescription, FieldError, FieldLabel } from '../../ui/field'
 import { Textarea } from '../../ui/textarea'
 
-type TextareaFieldProps = React.ComponentProps<'textarea'> & {
+type TextareaFieldProps = Omit<React.ComponentProps<'textarea'>, 'onChange'> & {
   label?: string
   description?: string
   onChange?: (value: string) => void

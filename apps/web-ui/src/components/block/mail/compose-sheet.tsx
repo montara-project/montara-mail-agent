@@ -1,3 +1,4 @@
+import { useAppForm } from '@montara-mail/shared/hooks'
 import { toastProgress } from '@montara-mail/shared/lib/axios-error'
 import { Button } from '@montara-mail/shared/ui/button'
 import { Input } from '@montara-mail/shared/ui/input'
@@ -10,6 +11,7 @@ import {
 } from '@montara-mail/shared/ui/select'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@montara-mail/shared/ui/sheet'
 import { Skeleton } from '@montara-mail/shared/ui/skeleton'
+import { useStore } from '@tanstack/react-form'
 import { useMutation } from '@tanstack/react-query'
 import { Minus, X } from 'lucide-react'
 import React from 'react'
@@ -25,7 +27,7 @@ import type { Draft, Reply } from './mail-editor'
 
 const MailEditor = React.lazy(() => import('./mail-editor'))
 
-const EMPTY = { to: '', cc: '', subject: '' }
+const EMPTY = { from: '', to: '', cc: '', subject: '' }
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -58,8 +60,6 @@ export default function ComposeSheet({
   /** The mailbox open behind it, picked until the user picks another. */
   defaultAccountId?: string
 }) {
-  const [from, setFrom] = React.useState<string>()
-  const [fields, setFields] = React.useState(EMPTY)
   const [showCc, setShowCc] = React.useState(false)
   const [draft, setDraft] = React.useState<Draft | null>(null)
   const [problem, setProblem] = React.useState<string | null>(null)
@@ -67,6 +67,7 @@ export default function ComposeSheet({
   const send = useMutation(queries.emailAccounts.send())
   // Reads the editor's text, so Minus keeps the draft as Save draft does.
   const snapshot = React.useRef<(() => Draft | null) | null>(null)
+  const pendingBodyRef = React.useRef<Reply | null>(null)
   const close = () => {
     // The editor may still be loading; then there is nothing new to keep.
     if (snapshot.current) setDraft(snapshot.current())
@@ -74,18 +75,11 @@ export default function ComposeSheet({
   }
   const { mask } = useHideEmails()
 
-  const fromId = from ?? defaultAccountId
   // Stable while open: the editor reloads its content whenever this changes.
   const initial = React.useMemo(() => (draft ? { state: draft.state } : {}), [draft])
 
-  const field = (key: keyof typeof EMPTY) => ({
-    value: fields[key],
-    onChange: (e: React.ChangeEvent<HTMLInputElement>) =>
-      setFields((f) => ({ ...f, [key]: e.target.value })),
-  })
-
   const discard = () => {
-    setFields(EMPTY)
+    form.reset()
     setDraft(null)
     setShowCc(false)
     setProblem(null)
@@ -93,34 +87,47 @@ export default function ComposeSheet({
     onOpenChange(false)
   }
 
-  const submit = (body: Reply) => {
-    const to = parseRecipients(fields.to)
-    const cc = parseRecipients(fields.cc)
-    const found = fromId ? recipientProblem(to, cc) : 'Connect an email account to send from.'
-    setProblem(found)
-    if (found) return
+  const form = useAppForm({
+    defaultValues: EMPTY,
+    onSubmit: async ({ value }) => {
+      const body = pendingBodyRef.current
+      pendingBodyRef.current = null
+      if (!body) return
 
-    const progress = toastProgress('Sending...')
-    send.mutate(
-      {
-        accountId: fromId!,
-        body: {
-          to,
-          cc: cc.length > 0 ? cc : undefined,
-          subject: fields.subject.trim(),
-          text: body.text,
-          html: body.html,
-          attachments,
-        },
-      },
-      {
-        onSuccess: () => {
-          progress.success('Mail sent')
-          discard()
-        },
-        onError: progress.error,
+      const to = parseRecipients(value.to)
+      const cc = parseRecipients(value.cc)
+      const accountId = value.from || defaultAccountId
+      const found = accountId ? recipientProblem(to, cc) : 'Connect an email account to send from.'
+      setProblem(found)
+      if (found) return
+
+      const progress = toastProgress('Sending...')
+      try {
+        await send.mutateAsync({
+          accountId: accountId!,
+          body: {
+            to,
+            cc: cc.length > 0 ? cc : undefined,
+            subject: value.subject.trim(),
+            text: body.text,
+            html: body.html,
+            attachments,
+          },
+        })
+        progress.success('Mail sent')
+        discard()
+      } catch (err) {
+        progress.error(err)
       }
-    )
+    },
+  })
+
+  const from = useStore(form.store, (state) => state.values.from)
+  const fromId = from || defaultAccountId
+
+  const submit = (body: Reply) => {
+    pendingBodyRef.current = body
+    void form.handleSubmit()
   }
 
   return (
@@ -164,25 +171,34 @@ export default function ComposeSheet({
         <div className="border-border/60 grid border-b">
           <Row label="From">
             {accounts?.length ? (
-              <Select value={fromId} onValueChange={setFrom} indicatorPosition="right">
-                <SelectTrigger
-                  aria-label="From"
-                  className="h-auto w-full justify-start gap-2 border-0 bg-transparent p-0 text-[0.84375rem] shadow-none focus-visible:ring-[0.1875rem] focus-visible:ring-ring/30 [&>span]:min-w-0 [&>span]:flex-1 [&>span]:text-start [&>span]:break-all"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent position="popper">
-                  {accounts.map((account) => (
-                    <SelectItem key={account.id} value={account.id}>
-                      {mask(
-                        account.label === account.email
-                          ? account.email
-                          : `${account.label} <${account.email}>`
-                      )}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <form.Field
+                name="from"
+                children={(field) => (
+                  <Select
+                    value={fromId}
+                    onValueChange={field.handleChange}
+                    indicatorPosition="right"
+                  >
+                    <SelectTrigger
+                      aria-label="From"
+                      className="h-auto w-full justify-start gap-2 border-0 bg-transparent p-0 text-[0.84375rem] shadow-none focus-visible:ring-[0.1875rem] focus-visible:ring-ring/30 [&>span]:min-w-0 [&>span]:flex-1 [&>span]:text-start [&>span]:break-all"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent position="popper">
+                      {accounts.map((account) => (
+                        <SelectItem key={account.id} value={account.id}>
+                          {mask(
+                            account.label === account.email
+                              ? account.email
+                              : `${account.label} <${account.email}>`
+                          )}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
             ) : (
               <span className="text-muted-foreground text-[0.84375rem]">
                 No email account connected
@@ -191,12 +207,19 @@ export default function ComposeSheet({
           </Row>
           <Row label="To">
             <div className="flex items-center gap-2">
-              <Input
-                aria-label="To"
-                placeholder="name@example.com, other@example.com"
-                autoComplete="off"
-                className={bareField}
-                {...field('to')}
+              <form.Field
+                name="to"
+                children={(field) => (
+                  <Input
+                    aria-label="To"
+                    placeholder="name@example.com, other@example.com"
+                    autoComplete="off"
+                    className={bareField}
+                    value={field.state.value}
+                    onBlur={field.handleBlur}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                  />
+                )}
               />
               {!showCc && (
                 <Button
@@ -212,11 +235,34 @@ export default function ComposeSheet({
           </Row>
           {showCc && (
             <Row label="Cc">
-              <Input aria-label="Cc" autoComplete="off" className={bareField} {...field('cc')} />
+              <form.Field
+                name="cc"
+                children={(field) => (
+                  <Input
+                    aria-label="Cc"
+                    autoComplete="off"
+                    className={bareField}
+                    value={field.state.value}
+                    onBlur={field.handleBlur}
+                    onChange={(e) => field.handleChange(e.target.value)}
+                  />
+                )}
+              />
             </Row>
           )}
           <Row label="Subject">
-            <Input aria-label="Subject" className={bareField} {...field('subject')} />
+            <form.Field
+              name="subject"
+              children={(field) => (
+                <Input
+                  aria-label="Subject"
+                  className={bareField}
+                  value={field.state.value}
+                  onBlur={field.handleBlur}
+                  onChange={(e) => field.handleChange(e.target.value)}
+                />
+              )}
+            />
           </Row>
           {problem && (
             <p role="alert" className="text-destructive text-sm">

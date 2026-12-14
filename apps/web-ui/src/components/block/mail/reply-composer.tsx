@@ -1,3 +1,4 @@
+import { useAppForm } from '@montara-mail/shared/hooks'
 import { toastProgress } from '@montara-mail/shared/lib/axios-error'
 import { cn } from '@montara-mail/shared/lib/utils'
 import { Avatar, AvatarFallback, AvatarImage } from '@montara-mail/shared/ui/avatar'
@@ -46,8 +47,6 @@ export default function ReplyComposer({
 }) {
   const sender = React.useMemo(() => (mail.from_email ? [mail.from_email] : []), [mail.from_email])
   const [open, setOpen] = React.useState(false)
-  const [to, setTo] = React.useState(sender)
-  const [cc, setCc] = React.useState<string[]>([])
   const [showCc, setShowCc] = React.useState(false)
   // A new object reloads the editor, which is how a picked suggestion lands in it.
   const [initial, setInitial] = React.useState<{ text?: string }>({})
@@ -56,6 +55,7 @@ export default function ReplyComposer({
   const reply = useMutation(queries.mails.reply(mail.id))
   const { data: me } = useQuery(queries.auth.profile())
   const cardRef = React.useRef<HTMLDivElement>(null)
+  const pendingBodyRef = React.useRef<Reply | null>(null)
   // Write with AI: closed until asked for, so the reply opens as a plain email.
   const [aiOpen, setAiOpen] = React.useState(false)
   // Opening the reply, and the AI panel opening above the bottom bar and growing
@@ -81,10 +81,37 @@ export default function ReplyComposer({
 
   const names = mail.from_name ? { [mail.from_email]: mail.from_name } : undefined
 
+  const form = useAppForm({
+    defaultValues: { to: sender, cc: [] as string[] },
+    onSubmit: async ({ value }) => {
+      const body = pendingBodyRef.current
+      pendingBodyRef.current = null
+      if (!body) return
+
+      const found = recipientProblem(value.to, value.cc)
+      setProblem(found)
+      if (found) return
+
+      const progress = toastProgress('Sending reply...')
+      try {
+        await reply.mutateAsync({
+          to: value.to,
+          cc: value.cc.length > 0 ? value.cc : undefined,
+          ...body,
+          attachments,
+        })
+        progress.success('Reply sent')
+        close()
+      } catch (err) {
+        // The card stays open with the text, so nothing typed is lost.
+        progress.error(err)
+      }
+    },
+  })
+
   const close = () => {
     setOpen(false)
-    setTo(sender)
-    setCc([])
+    form.reset({ to: sender, cc: [] })
     setShowCc(false)
     setInitial({})
     setProblem(null)
@@ -93,22 +120,8 @@ export default function ReplyComposer({
   }
 
   const send = (body: Reply) => {
-    const found = recipientProblem(to, cc)
-    setProblem(found)
-    if (found) return
-
-    const progress = toastProgress('Sending reply...')
-    reply.mutate(
-      { to, cc: cc.length > 0 ? cc : undefined, ...body, attachments },
-      {
-        onSuccess: () => {
-          progress.success('Reply sent')
-          close()
-        },
-        // The card stays open with the text, so nothing typed is lost.
-        onError: progress.error,
-      }
-    )
+    pendingBodyRef.current = body
+    void form.handleSubmit()
   }
 
   // The card opens below the mail: show it down to its bottom bar. The editor
@@ -193,19 +206,29 @@ export default function ReplyComposer({
                   <AvatarFallback>{mailInitials(user?.name ?? 'Me')}</AvatarFallback>
                 </Avatar>
                 <div className="grid min-w-0 flex-1 gap-2">
-                  <RecipientInput
-                    label="To"
-                    value={to}
-                    onChange={setTo}
-                    names={names}
-                    placeholder="Add a recipient"
+                  <form.Field
+                    name="to"
+                    children={(field) => (
+                      <RecipientInput
+                        label="To"
+                        value={field.state.value}
+                        onChange={field.handleChange}
+                        names={names}
+                        placeholder="Add a recipient"
+                      />
+                    )}
                   />
                   {showCc && (
-                    <RecipientInput
-                      label="Cc"
-                      value={cc}
-                      onChange={setCc}
-                      placeholder="Add a recipient"
+                    <form.Field
+                      name="cc"
+                      children={(field) => (
+                        <RecipientInput
+                          label="Cc"
+                          value={field.state.value}
+                          onChange={field.handleChange}
+                          placeholder="Add a recipient"
+                        />
+                      )}
                     />
                   )}
                 </div>

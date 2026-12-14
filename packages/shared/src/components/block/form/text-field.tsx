@@ -9,7 +9,7 @@ import { Input, inputVariants, InputWrapper } from '../../ui/input'
 
 type InputProps = React.ComponentProps<'input'> & VariantProps<typeof inputVariants>
 
-type TextFieldProps = InputProps & {
+type TextFieldProps = Omit<InputProps, 'onChange'> & {
   label?: string
   onChange?: (value: string) => void
   icon?: LucideIcon

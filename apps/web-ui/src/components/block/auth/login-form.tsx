@@ -6,6 +6,7 @@ import { Field, FieldLabel } from '@montara-mail/shared/ui/field'
 import { Input } from '@montara-mail/shared/ui/input'
 import { OTPCodeInput } from '@montara-mail/shared/ui/input-otp'
 import { Separator } from '@montara-mail/shared/ui/separator'
+import { useStore } from '@tanstack/react-form'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import {
@@ -26,7 +27,7 @@ import { toast } from 'sonner'
 import googleLogo from '@/assets/brands/google-gradient.svg'
 import outlookLogo from '@/assets/brands/outlook.svg'
 import { ServerURLForm } from '@/components/block/settings/server-url-form'
-import { SignInSchema } from '@/lib/api/dtos/auth/schema'
+import { SignInSchema, TOTPVerifySchema } from '@/lib/api/dtos/auth/schema'
 import { queries } from '@/lib/api/queries'
 import { SERVER_URL } from '@/lib/api/server-url'
 import { signInWithEmail, verifyTOTP } from '@/lib/auth/email-auth'
@@ -84,28 +85,27 @@ function TOTPStep({
   onBack: () => void
   backup: boolean
 }) {
-  const [code, setCode] = useState('')
-  const [trust, setTrust] = useState(false)
-  const [isLoading, setIsLoading] = useState(false)
-
-  const submit = async () => {
-    setIsLoading(true)
-    try {
-      await verifyTOTP({ code: code.trim(), trust_device: trust }, backup)
-      await onDone()
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'An error occurred')
-    } finally {
-      setIsLoading(false)
-    }
-  }
+  const form = useAppForm({
+    defaultValues: { code: '', trust: false },
+    validators: { onSubmit: TOTPVerifySchema, onChange: TOTPVerifySchema },
+    onSubmit: async ({ value }) => {
+      try {
+        await verifyTOTP({ code: value.code.trim(), trust_device: value.trust }, backup)
+        await onDone()
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : 'An error occurred')
+      }
+    },
+  })
+  const code = useStore(form.store, (state) => state.values.code)
+  const isSubmitting = useStore(form.store, (state) => state.isSubmitting)
 
   return (
     <form
       className="flex flex-col gap-3.5"
       onSubmit={(e) => {
         e.preventDefault()
-        if (code.trim()) void submit()
+        if (code.trim()) void form.handleSubmit()
       }}
     >
       {/* The design's autofill banner. App codes can't be fetched from an
@@ -118,40 +118,60 @@ function TOTPStep({
           </p>
         </div>
       )}
-      <Field className="gap-1.5">
-        {/* The visible label is the card head's title; this stays for screen readers. */}
-        <FieldLabel htmlFor="totp-code" className="sr-only">
-          {backup ? 'Backup code' : 'Authentication code'}
-        </FieldLabel>
-        {backup ? (
-          <Input
-            id="totp-code"
-            variant="lg"
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            autoFocus
-            autoComplete="one-time-code"
-            maxLength={32}
-            placeholder="One of your saved backup codes"
-          />
-        ) : (
-          <OTPCodeInput id="totp-code" value={code} onChange={setCode} autoFocus />
+      <form.Field
+        name="code"
+        children={(field) => (
+          <Field className="gap-1.5">
+            {/* The visible label is the card head's title; this stays for screen readers. */}
+            <FieldLabel htmlFor="totp-code" className="sr-only">
+              {backup ? 'Backup code' : 'Authentication code'}
+            </FieldLabel>
+            {backup ? (
+              <Input
+                id="totp-code"
+                variant="lg"
+                value={field.state.value}
+                onBlur={field.handleBlur}
+                onChange={(e) => field.handleChange(e.target.value)}
+                autoFocus
+                autoComplete="one-time-code"
+                maxLength={32}
+                placeholder="One of your saved backup codes"
+              />
+            ) : (
+              <OTPCodeInput
+                id="totp-code"
+                value={field.state.value}
+                onChange={field.handleChange}
+                autoFocus
+              />
+            )}
+          </Field>
         )}
-      </Field>
-      <Button
-        type="submit"
-        className="h-11 w-full text-[0.875rem] font-bold"
-        disabled={!code.trim() || isLoading}
-      >
-        {isLoading ? 'Verifying…' : 'Verify and continue'}
-        {!isLoading && <ArrowRight className="size-3.5" />}
-      </Button>
-      <div className="flex items-center gap-2">
-        <Checkbox id="totp-trust" checked={trust} onCheckedChange={(v) => setTrust(v === true)} />
-        <label htmlFor="totp-trust" className="cursor-pointer py-1 text-[0.75rem] text-ink-3">
-          Trust this browser for 30 days
-        </label>
-      </div>
+      />
+      <form.AppForm>
+        <form.SubmitButton
+          label={isSubmitting ? 'Verifying…' : 'Verify and continue'}
+          icon={ArrowRight}
+          disabled={!code.trim()}
+          className="h-11 w-full flex-row-reverse text-[0.875rem] font-bold [&_svg]:size-3.5"
+        />
+      </form.AppForm>
+      <form.Field
+        name="trust"
+        children={(field) => (
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id="totp-trust"
+              checked={field.state.value}
+              onCheckedChange={(v) => field.handleChange(v === true)}
+            />
+            <label htmlFor="totp-trust" className="cursor-pointer py-1 text-[0.75rem] text-ink-3">
+              Trust this browser for 30 days
+            </label>
+          </div>
+        )}
+      />
       <Button
         type="button"
         variant="ghost"
