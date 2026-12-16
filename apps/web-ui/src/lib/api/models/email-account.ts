@@ -2,7 +2,15 @@ import type { ISO8601DateString } from '@montara-mail/shared/types/time'
 
 import type { MailFolder } from './mail'
 
-export type EmailProvider = 'gmail' | 'outlook' | 'yahoo' | 'icloud' | 'lark' | 'zoho' | 'imap'
+export type EmailProvider =
+  | 'gmail'
+  | 'outlook'
+  | 'yahoo'
+  | 'icloud'
+  | 'lark'
+  | 'zoho'
+  | 'proton'
+  | 'imap'
 
 /** A mailbox connected over IMAP; the password never leaves the server. */
 export interface EmailAccount {

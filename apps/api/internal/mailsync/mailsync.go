@@ -61,8 +61,9 @@ func New(app *app.Application) *Syncer {
 }
 
 // dial opens a TLS IMAP connection through the guarded dialer; ctx's
-// deadline bounds every later read and write too.
-func (s *Syncer) dial(ctx context.Context, host string, port int) (*imapclient.Client, error) {
+// deadline bounds every later read and write too. Proton Mail Bridge uses
+// STARTTLS on non-993 ports (default 1143) with a self-signed certificate.
+func (s *Syncer) dial(ctx context.Context, provider, host string, port int) (*imapclient.Client, error) {
 	conn, err := lib.GuardedDialer(s.app.Config.App.AllowPrivateHosts).DialContext(ctx, "tcp", net.JoinHostPort(host, strconv.Itoa(port)))
 	if err != nil {
 		return nil, err
@@ -70,7 +71,22 @@ func (s *Syncer) dial(ctx context.Context, host string, port int) (*imapclient.C
 	if deadline, ok := ctx.Deadline(); ok {
 		_ = conn.SetDeadline(deadline)
 	}
-	tlsConn := tls.Client(conn, &tls.Config{ServerName: host, MinVersion: tls.VersionTLS12, RootCAs: s.RootCAs})
+	isProton := provider == constant.ProviderProton
+	tlsConfig := &tls.Config{
+		ServerName:         host,
+		MinVersion:         tls.VersionTLS12,
+		RootCAs:            s.RootCAs,
+		InsecureSkipVerify: isProton,
+	}
+	if isProton && port != 993 {
+		c, err := imapclient.NewStartTLS(conn, &imapclient.Options{TLSConfig: tlsConfig})
+		if err != nil {
+			conn.Close()
+			return nil, err
+		}
+		return c, nil
+	}
+	tlsConn := tls.Client(conn, tlsConfig)
 	if err := tlsConn.HandshakeContext(ctx); err != nil {
 		conn.Close()
 		return nil, err
@@ -79,8 +95,8 @@ func (s *Syncer) dial(ctx context.Context, host string, port int) (*imapclient.C
 }
 
 // login dials and signs in; the caller closes the client.
-func (s *Syncer) login(ctx context.Context, host string, port int, username, password string) (*imapclient.Client, error) {
-	c, err := s.dial(ctx, host, port)
+func (s *Syncer) login(ctx context.Context, provider, host string, port int, username, password string) (*imapclient.Client, error) {
+	c, err := s.dial(ctx, provider, host, port)
 	if err != nil {
 		return nil, fmt.Errorf("connect to %s: %w", host, err)
 	}
@@ -109,11 +125,11 @@ func (c xoauth2Client) Next(challenge []byte) ([]byte, error) {
 }
 
 // Verify checks that the credentials sign in, before an account is saved.
-func (s *Syncer) Verify(ctx context.Context, host string, port int, username, password string) error {
+func (s *Syncer) Verify(ctx context.Context, provider, host string, port int, username, password string) error {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 
-	c, err := s.login(ctx, host, port, username, password)
+	c, err := s.login(ctx, provider, host, port, username, password)
 	if err != nil {
 		return err
 	}
@@ -127,7 +143,7 @@ func (s *Syncer) VerifyOAuth(ctx context.Context, host string, port int, usernam
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 
-	c, err := s.dial(ctx, host, port)
+	c, err := s.dial(ctx, "", host, port)
 	if err != nil {
 		return fmt.Errorf("connect to %s: %w", host, err)
 	}
@@ -175,7 +191,7 @@ func (s *Syncer) connect(ctx context.Context, account models.EmailAccount) (*ima
 	if err != nil {
 		return nil, errors.New("the saved password can't be read, connect the account again")
 	}
-	return s.login(ctx, account.IMAPHost, account.IMAPPort, account.Username, password)
+	return s.login(ctx, account.Provider, account.IMAPHost, account.IMAPPort, account.Username, password)
 }
 
 // connectOAuth signs in with the account's access token, refreshed first
@@ -185,7 +201,7 @@ func (s *Syncer) connectOAuth(ctx context.Context, account models.EmailAccount) 
 	if err != nil {
 		return nil, err
 	}
-	c, err := s.dial(ctx, account.IMAPHost, account.IMAPPort)
+	c, err := s.dial(ctx, account.Provider, account.IMAPHost, account.IMAPPort)
 	if err != nil {
 		return nil, fmt.Errorf("connect to %s: %w", account.IMAPHost, err)
 	}

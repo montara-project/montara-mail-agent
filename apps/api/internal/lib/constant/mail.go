@@ -50,11 +50,13 @@ const (
 	ProviderICloud  = "icloud"
 	ProviderLark    = "lark"
 	ProviderZoho    = "zoho"
+	ProviderProton  = "proton"
 	ProviderIMAP    = "imap"
 )
 
-// ProviderServers are the fixed IMAP and SMTP servers of the known providers
-// (migration 000009 copies the SMTP ones).
+// ProviderServers are the default IMAP and SMTP servers of the known providers
+// (migration 000009 copies the SMTP ones). Proton uses Proton Mail Bridge
+// defaults and allows per-account host/port overrides.
 var ProviderServers = map[string]struct{ IMAP, SMTP MailServer }{
 	ProviderGmail:   {IMAP: MailServer{"imap.gmail.com", 993}, SMTP: MailServer{"smtp.gmail.com", 465}},
 	ProviderOutlook: {IMAP: MailServer{"outlook.office365.com", 993}, SMTP: MailServer{"smtp.office365.com", 587}},
@@ -62,4 +64,5 @@ var ProviderServers = map[string]struct{ IMAP, SMTP MailServer }{
 	ProviderICloud:  {IMAP: MailServer{"imap.mail.me.com", 993}, SMTP: MailServer{"smtp.mail.me.com", 587}},
 	ProviderLark:    {IMAP: MailServer{"imap.larksuite.com", 993}, SMTP: MailServer{"smtp.larksuite.com", 465}},
 	ProviderZoho:    {IMAP: MailServer{"imap.zoho.com", 993}, SMTP: MailServer{"smtp.zoho.com", 465}},
+	ProviderProton:  {IMAP: MailServer{"127.0.0.1", 1143}, SMTP: MailServer{"127.0.0.1", 1025}},
 }

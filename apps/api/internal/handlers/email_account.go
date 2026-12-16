@@ -99,8 +99,15 @@ func (h *emailAccountHandler) Create(c fiber.Ctx) error {
 		Username:       strings.TrimSpace(body.Username),
 	}
 	if servers, ok := constant.ProviderServers[body.Provider]; ok {
-		account.IMAPHost, account.IMAPPort = servers.IMAP.Host, servers.IMAP.Port
-		account.SMTPHost, account.SMTPPort = servers.SMTP.Host, servers.SMTP.Port
+		if body.Provider == constant.ProviderProton {
+			account.IMAPHost = cmp.Or(body.IMAPHost, servers.IMAP.Host)
+			account.IMAPPort = cmp.Or(body.IMAPPort, servers.IMAP.Port)
+			account.SMTPHost = cmp.Or(body.SMTPHost, servers.SMTP.Host)
+			account.SMTPPort = cmp.Or(body.SMTPPort, servers.SMTP.Port)
+		} else {
+			account.IMAPHost, account.IMAPPort = servers.IMAP.Host, servers.IMAP.Port
+			account.SMTPHost, account.SMTPPort = servers.SMTP.Host, servers.SMTP.Port
+		}
 	} else {
 		if body.IMAPHost == "" {
 			return apperr.New(apperr.KindBadRequest, "imap_host is required for a custom IMAP account")
@@ -122,13 +129,16 @@ func (h *emailAccountHandler) Create(c fiber.Ctx) error {
 		return apperr.New(apperr.KindBadRequest, "Outlook no longer accepts app passwords; connect it with Microsoft OAuth")
 	}
 
-	if err := h.sync.Verify(c.Context(), account.IMAPHost, account.IMAPPort, account.Username, body.Password); err != nil {
+	if err := h.sync.Verify(c.Context(), account.Provider, account.IMAPHost, account.IMAPPort, account.Username, body.Password); err != nil {
 		// A custom IMAP server can turn password sign-in off the same way
 		// (outlook.office365.com does). The match is on Microsoft's IMAP
 		// answer, "NO Basic authentication is disabled."; if its wording
 		// changes, the raw IMAP error shows instead.
 		if strings.Contains(err.Error(), "Basic authentication is disabled") {
 			return apperr.New(apperr.KindBadRequest, "this mail server no longer accepts passwords; connect it over OAuth instead")
+		}
+		if body.Provider == constant.ProviderProton && strings.Contains(err.Error(), "private or reserved address") {
+			return apperr.New(apperr.KindBadRequest, "Proton Mail Bridge on a local or private address requires a self-hosted server with ALLOW_PRIVATE_HOSTS=true")
 		}
 		return apperr.New(apperr.KindBadRequest, "couldn't connect to the mailbox: %v", err)
 	}

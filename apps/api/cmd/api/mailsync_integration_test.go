@@ -162,10 +162,10 @@ Content-Type: text/html
 	syncer := mailsync.New(application)
 	syncer.RootCAs = pool
 
-	if err := syncer.Verify(ctx, "127.0.0.1", port, "sync@example.com", "wrong"); err == nil {
+	if err := syncer.Verify(ctx, constant.ProviderIMAP, "127.0.0.1", port, "sync@example.com", "wrong"); err == nil {
 		t.Fatal("wrong password verified")
 	}
-	if err := syncer.Verify(ctx, "127.0.0.1", port, "sync@example.com", "app-password"); err != nil {
+	if err := syncer.Verify(ctx, constant.ProviderIMAP, "127.0.0.1", port, "sync@example.com", "app-password"); err != nil {
 		t.Fatalf("verify: %v", err)
 	}
 
