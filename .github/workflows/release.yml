@@ -40,7 +40,7 @@ env:
 jobs:
   release-images:
     name: Release ${{ matrix.edition }}/${{ matrix.service }}
-    runs-on: ubuntu-latest
+    runs-on: avrea-ubuntu-latest
     permissions:
       contents: read
       # Required to push the image to ghcr.io with the workflow's GITHUB_TOKEN.
@@ -106,15 +106,16 @@ jobs:
             VITE_APP_NAME=${{ vars.VITE_APP_NAME || 'Montara Mail' }}
             API_URL=${{ matrix.edition == 'cloud' && (vars.API_URL || 'https://api.montaramail.web.id') || vars.COMMUNITY_API_URL || '' }}
           push: true
-          # One cache scope per image, or the builds evict each other.
-          cache-from: type=gha,scope=${{ matrix.edition }}-${{ matrix.service }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.edition }}-${{ matrix.service }}
+          # url_v2 points BuildKit at Avrea's cache; without it the builds use
+          # GitHub's. One cache scope per image, or the builds evict each other.
+          cache-from: type=gha,url_v2=https://cache.avrea.com/,scope=${{ matrix.edition }}-${{ matrix.service }}
+          cache-to: type=gha,url_v2=https://cache.avrea.com/,mode=max,scope=${{ matrix.edition }}-${{ matrix.service }}
 
   # Deploys the marketing site on every release run (tag push or manual
   # dispatch); the workflow itself never triggers on branch pushes.
   release-web:
     name: Deploy main-web to Cloudflare Workers
-    runs-on: ubuntu-latest
+    runs-on: avrea-ubuntu-latest
     permissions:
       contents: read
       deployments: write
@@ -143,7 +144,7 @@ jobs:
   # docs-only change.
   release-docs:
     name: Deploy docs to Cloudflare Workers
-    runs-on: ubuntu-latest
+    runs-on: avrea-ubuntu-latest
     permissions:
       contents: read
       deployments: write
