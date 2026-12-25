@@ -1,6 +1,7 @@
 import type { AgentResources } from './types/agent'
 
 import { api } from '../client-fetch'
+import { withAttachments } from '../dtos/mail/attachments'
 
 const path = '/v1/agent'
 
@@ -14,7 +15,12 @@ const resources = (): AgentResources => ({
     api.get(`${path}/drafts`, { params: { organization_id: organizationId, status } }),
   approveAction: (id) => api.post(`${path}/actions/${id}/approve`),
   denyAction: (id) => api.post(`${path}/actions/${id}/deny`),
-  approveDraft: (id) => api.post(`${path}/drafts/${id}/approve`),
+  updateDraft: (id, body) => api.put(`${path}/drafts/${id}`, body),
+  approveDraft: (id, mail) => {
+    if (!mail) return api.post(`${path}/drafts/${id}/approve`)
+    const { attachments, ...body } = mail
+    return api.post(`${path}/drafts/${id}/approve`, withAttachments(body, attachments))
+  },
   discardDraft: (id) => api.post(`${path}/drafts/${id}/discard`),
 })
 

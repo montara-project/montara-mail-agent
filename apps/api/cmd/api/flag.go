@@ -67,6 +67,9 @@ func parseFlag(cfg *config.Config) {
 	flag.DurationVar(&cfg.App.MailSyncInterval, "mail-sync-interval", envParse("MAIL_SYNC_INTERVAL", 5*time.Minute, time.ParseDuration), "How often connected mailboxes are synced (0 disables the background sync)")
 	flag.BoolVar(&cfg.App.AllowPrivateHosts, "allow-private-hosts", envParse("ALLOW_PRIVATE_HOSTS", false, strconv.ParseBool), "Let IMAP servers and LLM base URLs resolve to loopback or private addresses")
 
+	// CV upload
+	flag.StringVar(&cfg.App.MarkitdownURL, "markitdown-url", envString("MARKITDOWN_URL", ""), "Address of the markitdown container that converts uploaded CVs, e.g. http://localhost:8000 (empty turns CV upload off)")
+
 	// Activity log
 	flag.DurationVar(&cfg.App.ActivityLogRetention, "activity-log-retention", envParse("ACTIVITY_LOG_RETENTION", 365*24*time.Hour, time.ParseDuration), "How long activity log entries are kept before the daily sweep deletes them (0 keeps them forever)")
 	flag.DurationVar(&cfg.App.TokenUsageRetention, "token-usage-retention", envParse("TOKEN_USAGE_RETENTION", 180*24*time.Hour, time.ParseDuration), "How long token usage rows are kept before the daily sweep folds their overflow into balances and deletes them (0 keeps them forever)")

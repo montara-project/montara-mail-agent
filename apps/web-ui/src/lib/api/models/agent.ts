@@ -56,10 +56,10 @@ export interface AgentAction {
   error?: string
 }
 
-/** Statuses of the automation's queued drafts. */
+/** Statuses of the queued drafts. */
 export type AgentDraftStatus = 'pending' | 'discarded' | 'sent'
 
-/** A reply the background automation drafted, waiting for review. */
+/** A mail the AI wrote, waiting for review: a reply the automation drafted, or a job application. */
 export interface AgentDraft {
   id: string
   created_at: ISO8601DateString
@@ -76,4 +76,8 @@ export interface AgentDraft {
   html?: string
   status: AgentDraftStatus
   decided_by?: string | null
+  /** The user who asked for this job application; absent on the automation's replies. */
+  created_by?: string | null
+  /** The CV the application was written from; absent once that CV is deleted. */
+  resume_id?: string | null
 }

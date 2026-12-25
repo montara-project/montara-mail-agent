@@ -30,3 +30,17 @@ The **AI Drafts** tab of the assistant is the review queue the agent fills on it
 - Mail you have already read is skipped: you are handling it.
 - An organization queues at most 10 drafts a day, which keeps a busy inbox from running up the model bill.
 - Self-hosted servers set both with `AGENT_AUTO_DRAFT_INTERVAL` and `AGENT_AUTO_DRAFT_DAILY_CAP`.
+
+### Job applications
+
+The AI can draft the email for a job you apply to. It is never sent on its own: you open, edit and send it yourself.
+
+1. Upload your CV as PDF or DOCX, up to 5 MB, under **Control Center › My Profile › Your CVs**. You can keep 10, for example one per language or role. Choose a CV in the list to see the text the AI reads, and correct it if the conversion got something wrong.
+2. In **AI Drafts**, choose **New job application**. Enter the recruiter's address, pick a CV, paste the job post, and add notes such as your start date.
+3. The draft appears in the queue. Choose **Review** to edit the recipients, subject and text, then send it. Your CV file is attached for you; remove it or add other files with the paperclip. **Save draft** keeps your edits for later, but not the files you added.
+
+The AI writes in the job post's language and uses only facts from the CV you picked, your name and your notes. When the job post asks for something else, such as an expected salary, the draft marks it as `[add: ...]`. Fill those parts in before you send.
+
+Job applications do not count toward the organization's 10 drafts a day. Other members of the organization can see, edit and send the drafts in the queue, and so can the members of an organization you move the mailbox to. They can't open your CVs, and the file is attached only when you open the draft yourself.
+
+A scanned CV has no text to read, and old Word files (`.doc`) are not supported. Export the CV again as PDF or DOCX from the program you wrote it in.

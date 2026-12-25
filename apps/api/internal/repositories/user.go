@@ -121,6 +121,13 @@ func (r *UserRepository) Plan(ctx context.Context, id uuid.UUID) (string, error)
 	return plan, translateNotFound("users", err)
 }
 
+// Name returns a user's display name.
+func (r *UserRepository) Name(ctx context.Context, id uuid.UUID) (string, error) {
+	var name string
+	err := r.queryRowContext(ctx, `SELECT name FROM users WHERE id = $1`, id).Scan(&name)
+	return name, translateNotFound("users", err)
+}
+
 // SuperUsersOtherThan counts the super users besides id, so the last one
 // cannot delete their own account and leave the platform unmanageable.
 func (r *UserRepository) SuperUsersOtherThan(ctx context.Context, id uuid.UUID) (int, error) {

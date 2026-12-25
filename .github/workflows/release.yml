@@ -5,11 +5,13 @@
 #   - a semver tag (v1.2.3) publishes v1.2.3, v1.2 and latest
 #   - a manual run publishes the short commit SHA, plus any tag you pass in
 #
-# Images, named <product>/<edition>/<service>, split into standalone API and SPA:
+# Images, named <product>/<edition>/<service>, split into standalone API and SPA,
+# and one file converter that both editions share:
 #   ghcr.io/<owner>/montara-mail-agent/cloud/api      Cloud Edition Go API (apps/api/deploy/Dockerfile)
 #   ghcr.io/<owner>/montara-mail-agent/cloud/web      Cloud Edition nginx SPA (apps/web-ui/deploy/Dockerfile)
 #   ghcr.io/<owner>/montara-mail-agent/community/api  Community Edition Go API (apps/api/deploy/Dockerfile)
 #   ghcr.io/<owner>/montara-mail-agent/community/web  Community Edition nginx SPA (apps/web-ui/deploy/Dockerfile)
+#   ghcr.io/<owner>/montara-mail-agent/markitdown     PDF and DOCX to Markdown (apps/markitdown/Dockerfile)
 #
 # Sites:
 #   apps/main-web  montaramail.web.id       vinext Worker (apps/main-web/cloudflare.config.ts)
@@ -39,8 +41,8 @@ env:
 
 jobs:
   release-images:
-    name: Release ${{ matrix.edition }}/${{ matrix.service }}
-    runs-on: ubuntu-latest
+    name: Release ${{ matrix.image }}
+    runs-on: avrea-ubuntu-latest
     permissions:
       contents: read
       # Required to push the image to ghcr.io with the workflow's GITHUB_TOKEN.
@@ -49,22 +51,25 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - edition: cloud
-            service: api
+          - image: cloud/api
+            edition: cloud
             context: apps/api
             file: apps/api/deploy/Dockerfile
-          - edition: cloud
-            service: web
+          - image: cloud/web
+            edition: cloud
             context: .
             file: apps/web-ui/deploy/Dockerfile
-          - edition: community
-            service: api
+          - image: community/api
+            edition: community
             context: apps/api
             file: apps/api/deploy/Dockerfile
-          - edition: community
-            service: web
+          - image: community/web
+            edition: community
             context: .
             file: apps/web-ui/deploy/Dockerfile
+          - image: markitdown
+            context: apps/markitdown
+            file: apps/markitdown/Dockerfile
 
     steps:
       - name: Checkout
@@ -84,7 +89,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@v6
         with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_OWNER }}/montara-mail-agent/${{ matrix.edition }}/${{ matrix.service }}
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_OWNER }}/montara-mail-agent/${{ matrix.image }}
           tags: |
             type=semver,pattern={{raw}}
             type=semver,pattern=v{{major}}.{{minor}}
@@ -100,21 +105,23 @@ jobs:
           platforms: ${{ env.PLATFORMS }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          # API reads EDITION; web reads EDITION, VITE_APP_NAME, and API_URL.
+          # API reads EDITION; web reads EDITION, VITE_APP_NAME, and API_URL;
+          # markitdown reads none.
           build-args: |
             EDITION=${{ matrix.edition }}
             VITE_APP_NAME=${{ vars.VITE_APP_NAME || 'Montara Mail' }}
             API_URL=${{ matrix.edition == 'cloud' && (vars.API_URL || 'https://api.montaramail.web.id') || vars.COMMUNITY_API_URL || '' }}
           push: true
-          # One cache scope per image, or the builds evict each other.
-          cache-from: type=gha,scope=${{ matrix.edition }}-${{ matrix.service }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.edition }}-${{ matrix.service }}
+          # url_v2 points BuildKit at Avrea's cache; without it the builds use
+          # GitHub's. One cache scope per image, or the builds evict each other.
+          cache-from: type=gha,url_v2=https://cache.avrea.com/,scope=${{ matrix.image }}
+          cache-to: type=gha,url_v2=https://cache.avrea.com/,mode=max,scope=${{ matrix.image }}
 
   # Deploys the marketing site on every release run (tag push or manual
   # dispatch); the workflow itself never triggers on branch pushes.
   release-web:
     name: Deploy main-web to Cloudflare Workers
-    runs-on: ubuntu-latest
+    runs-on: avrea-ubuntu-latest
     permissions:
       contents: read
       deployments: write
@@ -143,7 +150,7 @@ jobs:
   # docs-only change.
   release-docs:
     name: Deploy docs to Cloudflare Workers
-    runs-on: ubuntu-latest
+    runs-on: avrea-ubuntu-latest
     permissions:
       contents: read
       deployments: write

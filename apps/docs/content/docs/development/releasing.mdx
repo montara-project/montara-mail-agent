@@ -8,7 +8,7 @@ Releases are cut from `main` with [release-it](https://github.com/release-it/rel
 1. **Release Prepare** (`release-prepare.yml`, run by hand from the Actions tab) bumps the version from the conventional commits, updates `CHANGELOG.md` and opens a `chore: release vX.Y.Z` pull request.
 2. **Release Publish** (`release-publish.yml`) runs when that pull request merges: it tags the merge commit, creates the GitHub release and starts the release workflow.
 3. **Release** (`release.yml`):
-   - builds and pushes both edition images to GHCR as `vX.Y.Z`, `vX.Y` and `latest`;
+   - builds and pushes the images of both editions, and the `markitdown` image they share, to GHCR as `vX.Y.Z`, `vX.Y` and `latest`;
    - deploys `apps/main-web` to Cloudflare Workers;
    - builds these docs and deploys them to `docs.montaramail.web.id`.
 

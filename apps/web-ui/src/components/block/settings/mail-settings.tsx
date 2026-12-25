@@ -8,6 +8,8 @@ import React from 'react'
 
 import SectionHeading from '@/components/block/common/section-heading'
 import { SettingsCard, SettingsPage } from '@/components/block/common/settings-card'
+import MailPruneForm from '@/components/block/settings/mail-prune-form'
+import { useActiveOrganization } from '@/hooks/use-active-organization'
 import { useHideEmails } from '@/hooks/use-hide-emails'
 import { queries } from '@/lib/api/queries'
 
@@ -102,11 +104,13 @@ function HideEmailsRow() {
 }
 
 export default function MailSettings() {
+  const { organization } = useActiveOrganization()
+
   return (
     <SettingsPage>
       <SectionHeading
         title="Mail"
-        description="Inbox layout and what this browser shows on screen."
+        description="Inbox layout, how long mail is kept and what this browser shows on screen."
       />
       <div className="grid gap-5">
         <SettingsCard
@@ -123,6 +127,7 @@ export default function MailSettings() {
             description="Group replies into a single thread instead of separate messages."
           />
         </SettingsCard>
+        {organization && <MailPruneForm key={organization.id} organization={organization} />}
         <SettingsCard
           icon={EyeOff}
           tone="info"

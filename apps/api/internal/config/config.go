@@ -151,6 +151,9 @@ type ConfigApp struct {
 	// AllowPrivateHosts lets user-supplied hosts (IMAP servers, LLM base
 	// URLs) resolve to loopback or private addresses, e.g. a local Ollama.
 	AllowPrivateHosts bool
+	// MarkitdownURL is the address of the markitdown container, which
+	// converts uploaded CVs to Markdown; empty turns CV upload off.
+	MarkitdownURL string
 	// MailSyncInterval is how often every account is synced; 0 disables
 	// the background sync.
 	MailSyncInterval time.Duration

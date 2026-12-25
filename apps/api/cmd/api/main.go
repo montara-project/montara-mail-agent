@@ -16,6 +16,7 @@ import (
 	"montara-mail-agent/api/internal/lib/constant"
 	"montara-mail-agent/api/internal/lib/llm"
 	"montara-mail-agent/api/internal/lib/mailoauth"
+	"montara-mail-agent/api/internal/lib/markitdown"
 	"montara-mail-agent/api/internal/repositories"
 	"montara-mail-agent/api/internal/seeders"
 )
@@ -171,5 +172,6 @@ func run() error {
 		MailOAuth:    mailOAuth,
 		Passkeys:     passkeys,
 		HTTPClient:   outboundClient(cfg.App.AllowPrivateHosts),
+		Markitdown:   markitdown.New(cfg.App.MarkitdownURL),
 	})
 }

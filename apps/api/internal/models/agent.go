@@ -80,8 +80,9 @@ const (
 	AgentDraftSent      = "sent"
 )
 
-// AgentDraft is a reply the background automation drafted for a mail, waiting
-// for review in the drafts queue. AgentBotID names the persona that drafted
+// AgentDraft is a mail the AI wrote, waiting for review in the drafts queue: a
+// reply the background automation drafted, or, with CreatedBy set, a job
+// application that user asked for. AgentBotID names the persona that drafted
 // it, when the organization had a default bot; null means the built-in one.
 type AgentDraft struct {
 	Base
@@ -96,4 +97,7 @@ type AgentDraft struct {
 	HTML           string     `db:"html" json:"html,omitempty"`
 	Status         string     `db:"status" json:"status"`
 	DecidedBy      *uuid.UUID `db:"decided_by" json:"decided_by,omitempty"`
+	CreatedBy      *uuid.UUID `db:"created_by" json:"created_by,omitempty"`
+	// ResumeID is the CV the application was written from, nil once deleted.
+	ResumeID *uuid.UUID `db:"resume_id" json:"resume_id,omitempty"`
 }

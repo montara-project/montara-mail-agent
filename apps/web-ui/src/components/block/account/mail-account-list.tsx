@@ -25,7 +25,7 @@ import {
 import { Skeleton } from '@montara-mail/shared/ui/skeleton'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate, useSearch } from '@tanstack/react-router'
-import { Loader2, Move, Plus, RefreshCw, Unlink } from 'lucide-react'
+import { Eraser, Loader2, Move, Plus, RefreshCw, Unlink } from 'lucide-react'
 import React from 'react'
 import { toast } from 'sonner'
 
@@ -47,6 +47,7 @@ import {
   type Connector,
   useConnectors,
 } from './connector-list'
+import MailPruneDialog from './mail-prune-dialog'
 
 const ACTION = 'h-7 rounded-[0.5rem] px-2 text-[0.78125rem] shadow-none'
 const QUIET_ACTION = cn(
@@ -135,11 +136,15 @@ export default function MailAccountList() {
   const transfer = useMutation(queries.emailAccounts.transfer())
   const [moving, setMoving] = React.useState<Models.EmailAccount | null>(null)
   const [moveTarget, setMoveTarget] = React.useState<string>('')
+  // By id: the dialog shows the account as saved, after each save too.
+  const [pruningId, setPruningId] = React.useState<string | null>(null)
+  const pruning = accounts?.find((account) => account.id === pruningId)
   const [connecting, setConnecting] = React.useState<Connector | null>(null)
   const connectors = useConnectors()
   // The member-scoped list is the user's own organizations; the account can
   // only move within them, so it never changes hands between users.
   const otherOrgs = organizations.filter((o) => o.id !== organization?.id)
+  const targetPruneDays = otherOrgs.find((org) => org.id === moveTarget)?.prune_days
   // The design's label filter: All accounts, then one tab per label in use. It
   // lives in the URL so the sidebar's views share it; a label no account has
   // any more falls back to all.
@@ -231,7 +236,7 @@ export default function MailAccountList() {
                 )
               )}
             </div>
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-1.5">
+            <div className="grid grid-cols-2 gap-1.5">
               <Button
                 variant="secondary"
                 className={QUIET_ACTION}
@@ -264,6 +269,14 @@ export default function MailAccountList() {
               >
                 <Move className="size-3" />
                 Move
+              </Button>
+              <Button
+                variant="secondary"
+                className={QUIET_ACTION}
+                onClick={() => setPruningId(account.id)}
+              >
+                <Eraser className="size-3" />
+                Clean up
               </Button>
               <Button
                 variant="secondary"
@@ -369,6 +382,14 @@ export default function MailAccountList() {
         Disconnecting an account removes local messages but keeps them on the server.
       </p>
       {connecting && <ConnectDialog connector={connecting} onClose={() => setConnecting(null)} />}
+      {pruning && organization && (
+        <MailPruneDialog
+          key={pruning.id}
+          account={pruning}
+          organization={organization}
+          onClose={() => setPruningId(null)}
+        />
+      )}
       <Dialog open={!!moving} onOpenChange={(open) => !open && setMoving(null)}>
         <DialogContent className="gap-0 p-0 sm:max-w-md">
           <div className="grid gap-4 p-6">
@@ -394,6 +415,12 @@ export default function MailAccountList() {
               </Select>
             ) : (
               <p className="text-muted-foreground text-sm">No other organization to move it to.</p>
+            )}
+            {moving?.prune_days == null && !!targetPruneDays && (
+              <p className="text-warning-text text-sm">
+                This organization cleans up mail older than {targetPruneDays} days, and the account
+                will follow it.
+              </p>
             )}
           </div>
           <div className="flex flex-wrap justify-end gap-2 border-t p-4">

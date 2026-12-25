@@ -31,6 +31,7 @@ secret is passed as a process argument.
 | `MAIL_SYNC_INTERVAL`                     | How often every connected mailbox is synced, e.g. `5m` (the default). `0` disables the background sync; at least `1m` otherwise.                                     |
 | `ALLOW_PRIVATE_HOSTS`                    | Lets IMAP servers and LLM base URLs typed in by users reach loopback or private addresses, and LLM base URLs use `http`. Off by default; turn on for a local Ollama.  |
 | `ANTHROPIC_API_KEY`                      | Optional fallback model for organizations without their own LLM provider. Without it, those organizations get no AI features.                                        |
+| `MARKITDOWN_URL`                         | Address of the markitdown container (`apps/markitdown`), which converts uploaded CVs to Markdown. Empty turns CV upload off.                                         |
 
 ## Database
 
@@ -67,8 +68,8 @@ the super user, because that needs a running Authula.
 
 Any signed-in user can create an organization and becomes its owner; a user
 can belong to many. Members read and manage the organization's email accounts
-and mail. Only the owner (or a super user) renames or deletes it and sets its
-LLM provider. Someone else's organization, account or mail answers 404.
+and mail. Only the owner (or a super user) renames or deletes it, sets its
+LLM provider and controls the mail clean-up. Someone else's organization, account or mail answers 404.
 
 | Route                                                   | What it does                                                                                   |
 | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
@@ -79,7 +80,10 @@ LLM provider. Someone else's organization, account or mail answers 404.
 | `GET /api/v1/organizations/:id/mails`                  | The same across every account of the organization: the global inbox.                            |
 | `GET /api/v1/email-accounts/:id/mails`                  | One folder (`inbox`, `sent`, `drafts`, `spam`, `trash`), filtered by `importance` and `search`. |
 | `POST /api/v1/email-accounts/:id/sync`                  | Sync now. `DELETE /api/v1/email-accounts/:id` disconnects and drops the synced mail.           |
+| `PUT /api/v1/organizations/:id/prune`, `PUT /api/v1/email-accounts/:id/prune` | Days synced mail is kept (`prune_days`). Organization: `null` is off. Account: `null` follows the organization, `0` is never. |
+| `POST /api/v1/email-accounts/:id/prune`                 | Clean up now with the saved days. The mail server keeps everything.                            |
 | `POST /api/v1/email-accounts/:id/send`                  | Send a new mail through the account's SMTP server: To and Cc (20 addresses in all), subject, text and HTML. |
+| `POST /api/v1/email-accounts/:id/application-drafts`    | Draft a job application from one of the user's CVs (`resume_id`) and a job post into the review queue; nothing is sent. |
 | `GET, PATCH /api/v1/mails/:id`                          | Read a mail; mark it read or starred, or set its importance (the AI never overrides the user). |
 | `POST /api/v1/mails/:id/summary`, `/reply-suggestions`  | AI summary (kept after the first call) and up to three short replies.                          |
 | `POST /api/v1/mails/:id/move`, `DELETE /api/v1/mails/:id` | Move to `inbox`, `archive`, `spam` or `trash` on the mail server too; delete moves to the trash, or deletes for good from it. |
@@ -111,6 +115,9 @@ is not synced, so archived Gmail mail leaves the app.
 | `GET /api/v1/me/security`            | Whether the user has a password (not Google or magic link only), Google sign-in and two-factor sign-in. |
 | `PATCH /api/v1/me`                   | Change the name and avatar (an `https` URL, or empty to remove it).                                |
 | `PATCH /api/v1/me/preferences`    | Change the user's app preferences: `split_inbox`.                                               |
+| `GET, POST /api/v1/me/resumes`       | The user's CVs; upload one as PDF or DOCX (multipart `file`), converted to Markdown.               |
+| `GET, PUT, DELETE /api/v1/me/resumes/:id` | One CV with its Markdown, which job applications are drafted from; correct, rename or delete it. |
+| `GET /api/v1/me/resumes/:id/file`    | The file as it was uploaded.                                                                       |
 | `PUT /api/v1/me/password`            | Change the password after checking the current one; ends every session, so the user signs in again. |
 | `POST /api/v1/auth/totp/enable`      | Start two-factor sign-in: the `otpauth://` URI and backup codes. It is on once `POST /totp/verify` accepts a first code. |
 | `POST /api/v1/auth/totp/disable`, `/generate-backup-codes` | Turn it off, or replace the backup codes.                                    |
@@ -250,6 +257,8 @@ deduplicates on its own. Give the middleware shared storage (Redis) when there
 is more than one instance; the keys are already opaque, so nothing else changes.
 
 ## Docker
+
+For deployments behind Cloudflare, see the [API firewall and rate limiting rules](deploy/cloudflare.md).
 
 ```sh
 docker build -t montara-mail-agent .

@@ -63,20 +63,27 @@ func scanMailTeaser(row rowScanner) (models.Mail, error) {
 
 // DropStale removes a folder's mail synced under another UIDVALIDITY: the
 // server renumbered the folder, so those uids no longer point at the same
-// messages.
+// messages. The prune's cursor goes with them.
 func (r *MailRepository) DropStale(ctx context.Context, accountID uuid.UUID, folder string, uidValidity uint32) error {
 	_, err := r.execContext(ctx, `
+		WITH cursors AS (
+			DELETE FROM mail_cursors WHERE email_account_id = $1 AND folder = $2 AND uid_validity <> $3
+		)
 		DELETE FROM mails WHERE email_account_id = $1 AND folder = $2 AND uid_validity <> $3`,
 		accountID, folder, uidValidity,
 	)
 	return err
 }
 
-// MaxUID returns the highest uid synced from a folder, 0 when none is.
+// MaxUID returns the highest uid synced from a folder, pruned mail included, 0
+// when none is.
 func (r *MailRepository) MaxUID(ctx context.Context, accountID uuid.UUID, folder string) (uint32, error) {
 	var uid uint32
 	err := r.queryRowContext(ctx, `
-		SELECT COALESCE(max(uid), 0) FROM mails WHERE email_account_id = $1 AND folder = $2`,
+		SELECT COALESCE(GREATEST(
+			(SELECT max(uid) FROM mails WHERE email_account_id = $1 AND folder = $2),
+			(SELECT uid FROM mail_cursors WHERE email_account_id = $1 AND folder = $2)
+		), 0)`,
 		accountID, folder,
 	).Scan(&uid)
 	return uid, err
@@ -340,6 +347,47 @@ func (r *MailRepository) Delete(ctx context.Context, id uuid.UUID) error {
 		return err
 	}
 	return requireAffected(res, "mail")
+}
+
+// Prune drops an account's synced mail older than it keeps it (its own
+// prune_days, else its organization's) and returns how many went. The copies on
+// the mail server stay. Unread, starred and important mail is kept, and so are
+// drafts, sent mail, mail a pending agent draft answers and the newest uid of
+// each folder.
+//
+// The highest uid dropped from each folder is stored for MaxUID, so the sync
+// does not fetch the mail again.
+func (r *MailRepository) Prune(ctx context.Context, accountID uuid.UUID) (int64, error) {
+	var deleted int64
+	err := r.queryRowContext(ctx, `
+		WITH gone AS (
+			DELETE FROM mails m
+			USING email_accounts a JOIN organizations o ON o.id = a.organization_id
+			WHERE m.email_account_id = a.id
+				AND a.id = $1
+				AND o.deleted_at IS NULL
+				AND COALESCE(a.prune_days, o.prune_days, 0) > 0
+				AND m.received_at < now() - make_interval(days => COALESCE(a.prune_days, o.prune_days))
+				AND m.folder = ANY($2)
+				AND m.is_read AND NOT m.is_starred
+				AND m.importance IS DISTINCT FROM $3
+				AND NOT EXISTS (SELECT 1 FROM agent_drafts d WHERE d.mail_id = m.id AND d.status = $4)
+				AND m.uid < (
+					SELECT max(n.uid) FROM mails n
+					WHERE n.email_account_id = m.email_account_id AND n.folder = m.folder
+				)
+			RETURNING m.email_account_id, m.folder, m.uid_validity, m.uid
+		), cursors AS (
+			INSERT INTO mail_cursors (email_account_id, folder, uid_validity, uid)
+			SELECT DISTINCT ON (folder) email_account_id, folder, uid_validity, uid
+			FROM gone ORDER BY folder, uid DESC
+			ON CONFLICT (email_account_id, folder) DO UPDATE
+			SET uid_validity = EXCLUDED.uid_validity, uid = GREATEST(mail_cursors.uid, EXCLUDED.uid)
+		)
+		SELECT count(*) FROM gone`,
+		accountID, constant.PruneFolders, constant.ImportanceImportant, models.AgentDraftPending,
+	).Scan(&deleted)
+	return deleted, err
 }
 
 // SetSummary caches a mail's AI summary.

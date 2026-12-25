@@ -158,6 +158,40 @@ func (h *organizationHandler) Update(c fiber.Ctx) error {
 	return dtos.OK(c, organization)
 }
 
+// SetPrune sets how long the organization's mailboxes keep synced mail.
+func (h *organizationHandler) SetPrune(c fiber.Ctx) error {
+	id, err := pathID(c, "organization")
+	if err != nil {
+		return err
+	}
+	if err := owner(c, h.app, id); err != nil {
+		return err
+	}
+	var body dtos.OrganizationPruneBody
+	if err := lib.ValidateRequestBody(c, &body); err != nil {
+		return err
+	}
+	if !body.PruneDays.Set {
+		return errNoPruneDays
+	}
+	days := body.PruneDays.Days
+
+	if err := h.repo().SetPruneDays(c.Context(), id, days); err != nil {
+		return err
+	}
+	organization, err := h.repo().Get(c.Context(), id)
+	if err != nil {
+		return err
+	}
+	description := "Turned off the mail clean-up"
+	if days != nil {
+		description = fmt.Sprintf("Set the mail clean-up to %d days", *days)
+	}
+	recordActivity(c, h.app, id, constant.ActivityMailPruneUpdated, description,
+		map[string]any{"prune_days": days})
+	return dtos.OK(c, organization)
+}
+
 // mutateLogged runs an owner-guarded by-id write, records it in the activity
 // log naming the organization when readable, then answers with {message}.
 func (h *organizationHandler) mutateLogged(c fiber.Ctx, action, verb string, fn func(context.Context, uuid.UUID) error, message string, trashed bool) error {

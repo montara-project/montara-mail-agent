@@ -20,7 +20,7 @@ type EmailAccountBody struct {
 }
 
 func (dto EmailAccountBody) Validate(v *validator.MapValidator) {
-	v.Field("provider").Required().Regex(`^(gmail|outlook|yahoo|icloud|lark|zoho|imap)$`)
+	v.Field("provider").Required().Regex(`^(gmail|outlook|yahoo|icloud|lark|zoho|proton|imap)$`)
 	v.Field("label").String().MaxLen(maxNameLen)
 	v.Field("email").Required().String().MaxLen(320).Regex(`^[^@\s]+@[^@\s]+$`)
 	v.Field("username").String().MaxLen(320)
@@ -40,4 +40,14 @@ type EmailAccountMoveBody struct {
 
 func (dto EmailAccountMoveBody) Validate(v *validator.MapValidator) {
 	v.Field("organization_id").Required().Regex(uuidPattern)
+}
+
+// EmailAccountPruneBody sets how many days one mailbox keeps synced mail:
+// null follows the organization, 0 never prunes.
+type EmailAccountPruneBody struct {
+	PruneDays PruneDays `json:"prune_days"`
+}
+
+func (dto EmailAccountPruneBody) Validate(v *validator.MapValidator) {
+	v.Field("prune_days").IntRange(0, maxPruneDays)
 }

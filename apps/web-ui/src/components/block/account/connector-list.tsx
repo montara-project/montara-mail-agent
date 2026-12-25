@@ -15,6 +15,7 @@ import gmailLogo from '@/assets/connectors/gmail.svg'
 import icloudLogo from '@/assets/connectors/icloud.svg'
 import larkLogo from '@/assets/connectors/lark.svg'
 import outlookLogo from '@/assets/connectors/outlook.svg'
+import protonLogo from '@/assets/connectors/proton.svg'
 import yahooLogo from '@/assets/connectors/yahoo.svg'
 import zohoLogo from '@/assets/connectors/zoho.svg'
 import { providerColor } from '@/components/block/common/provider-badge'
@@ -101,6 +102,13 @@ export const CONNECTORS: Connector[] = [
     help: 'Turn on IMAP access in Zoho Mail settings, then create an app password under Zoho Accounts › Security › App passwords. Custom-domain or non-US accounts: use IMAP with the servers shown in Zoho Mail settings.',
   },
   {
+    id: 'proton',
+    name: 'Proton',
+    description: 'Proton Mail via Bridge',
+    logo: protonLogo,
+    help: 'Sign in to Proton Mail Bridge on your host (STARTTLS mode), then enter the Bridge password and IMAP/SMTP details shown in Bridge settings.',
+  },
+  {
     id: 'imap',
     name: 'IMAP',
     description: 'Any provider with IMAP',
@@ -155,17 +163,19 @@ function ConnectForm({ connector, onClose }: { connector: Connector; onClose: ()
   const mutation = useMutation(queries.emailAccounts.create(organization?.id ?? ''))
   const { mask } = useHideEmails()
   const isImap = connector.id === 'imap'
-  const schema = isImap ? ImapAccountFormSchema : EmailAccountFormSchema
+  const isProton = connector.id === 'proton'
+  const hasServerFields = isImap || isProton
+  const schema = hasServerFields ? ImapAccountFormSchema : EmailAccountFormSchema
 
   const form = useAppForm({
     defaultValues: {
       email: '',
       password: '',
       label: '',
-      imap_host: '',
-      imap_port: '993',
-      smtp_host: '',
-      smtp_port: '465',
+      imap_host: isProton ? '127.0.0.1' : '',
+      imap_port: isProton ? '1143' : '993',
+      smtp_host: isProton ? '127.0.0.1' : '',
+      smtp_port: isProton ? '1025' : '465',
     },
     validators: { onSubmit: schema, onChange: schema },
     onSubmit: async ({ value }) => {
@@ -176,7 +186,7 @@ function ConnectForm({ connector, onClose }: { connector: Connector; onClose: ()
           email: dto.email,
           password: dto.password,
           label: dto.label || undefined,
-          ...(isImap && {
+          ...(hasServerFields && {
             imap_host: dto.imap_host,
             imap_port: Number(dto.imap_port),
             smtp_host: dto.smtp_host || undefined,
@@ -222,16 +232,24 @@ function ConnectForm({ connector, onClose }: { connector: Connector; onClose: ()
         <form.AppField
           name="password"
           children={(field) => (
-            <field.PasswordField asterisk label="App password" placeholder="xxxx xxxx xxxx xxxx" />
+            <field.PasswordField
+              asterisk
+              label={isProton ? 'Bridge password' : 'App password'}
+              placeholder="xxxx xxxx xxxx xxxx"
+            />
           )}
         />
-        {isImap && (
+        {hasServerFields && (
           <>
             <div className="grid grid-cols-[1fr_6rem] gap-3">
               <form.AppField
                 name="imap_host"
                 children={(field) => (
-                  <field.TextField asterisk label="IMAP server" placeholder="imap.example.com" />
+                  <field.TextField
+                    asterisk
+                    label="IMAP server"
+                    placeholder={isProton ? '127.0.0.1' : 'imap.example.com'}
+                  />
                 )}
               />
               <form.AppField
@@ -252,7 +270,10 @@ function ConnectForm({ connector, onClose }: { connector: Connector; onClose: ()
               <form.AppField
                 name="smtp_host"
                 children={(field) => (
-                  <field.TextField label="SMTP server" placeholder="smtp. + the IMAP server" />
+                  <field.TextField
+                    label="SMTP server"
+                    placeholder={isProton ? '127.0.0.1' : 'smtp. + the IMAP server'}
+                  />
                 )}
               />
               <form.AppField

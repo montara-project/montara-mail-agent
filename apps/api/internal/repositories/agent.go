@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"time"
 
 	"github.com/google/uuid"
@@ -241,14 +242,14 @@ func (r *AgentRepository) ActionsOf(ctx context.Context, conversationID uuid.UUI
 	return collectRows(rows, scanAgentAction)
 }
 
-const agentDraftColumns = `id, created_at, updated_at, organization_id, email_account_id, mail_id, agent_bot_id, "to", cc, subject, text, html, status, decided_by`
+const agentDraftColumns = `id, created_at, updated_at, organization_id, email_account_id, mail_id, agent_bot_id, "to", cc, subject, text, html, status, decided_by, created_by, resume_id`
 
 func scanAgentDraft(row rowScanner) (models.AgentDraft, error) {
 	var d models.AgentDraft
 	var to, cc []byte
 	var html sql.NullString
 	err := row.Scan(&d.ID, &d.CreatedAt, &d.UpdatedAt, &d.OrganizationID, &d.EmailAccountID,
-		&d.MailID, &d.AgentBotID, &to, &cc, &d.Subject, &d.Text, &html, &d.Status, &d.DecidedBy)
+		&d.MailID, &d.AgentBotID, &to, &cc, &d.Subject, &d.Text, &html, &d.Status, &d.DecidedBy, &d.CreatedBy, &d.ResumeID)
 	if err != nil {
 		return d, translateNotFound("agent_drafts", err)
 	}
@@ -264,7 +265,7 @@ func scanAgentDraft(row rowScanner) (models.AgentDraft, error) {
 	return d, nil
 }
 
-// InsertDraft queues a drafted reply for review.
+// InsertDraft queues a drafted mail for review.
 func (r *AgentRepository) InsertDraft(ctx context.Context, d *models.AgentDraft) error {
 	id, err := uuid.NewV7()
 	if err != nil {
@@ -279,12 +280,13 @@ func (r *AgentRepository) InsertDraft(ctx context.Context, d *models.AgentDraft)
 	if err != nil {
 		return err
 	}
-	_, err = r.execContext(ctx, `
-		INSERT INTO agent_drafts (id, organization_id, email_account_id, mail_id, agent_bot_id, "to", cc, subject, text, html, status)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
-		d.ID, d.OrganizationID, d.EmailAccountID, d.MailID, d.AgentBotID, to, cc, d.Subject, d.Text, nullString(d.HTML), models.AgentDraftPending,
-	)
-	return err
+	d.Status = models.AgentDraftPending
+	return r.queryRowContext(ctx, `
+		INSERT INTO agent_drafts (id, organization_id, email_account_id, mail_id, agent_bot_id, "to", cc, subject, text, html, status, created_by, resume_id)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+		RETURNING created_at, updated_at`,
+		d.ID, d.OrganizationID, d.EmailAccountID, d.MailID, d.AgentBotID, to, cc, d.Subject, d.Text, nullString(d.HTML), d.Status, d.CreatedBy, d.ResumeID,
+	).Scan(&d.CreatedAt, &d.UpdatedAt)
 }
 
 // Draft returns one draft by id.
@@ -311,21 +313,32 @@ func (r *AgentRepository) Drafts(ctx context.Context, orgID uuid.UUID, status st
 	return collectRows(rows, scanAgentDraft)
 }
 
-// SetDraftStatus decides a pending draft, recording who decided.
-func (r *AgentRepository) SetDraftStatus(ctx context.Context, id uuid.UUID, status string, decidedBy uuid.UUID) error {
-	res, err := r.execContext(ctx, `
-		UPDATE agent_drafts SET status = $2, decided_by = $3, updated_at = now() WHERE id = $1 AND status = $4`,
-		id, status, nullUUID(decidedBy), models.AgentDraftPending,
-	)
+// SaveDraft writes a pending draft back: its edited text and recipients, and
+// the status and decider when it is being decided. One statement, so what is
+// stored is what was decided on. d.UpdatedAt is the version the changes were
+// made to: when someone else saved since, theirs stays and this one conflicts.
+func (r *AgentRepository) SaveDraft(ctx context.Context, d *models.AgentDraft) error {
+	to, err := json.Marshal(d.To)
 	if err != nil {
 		return err
 	}
-	// Only a pending draft is decided, and only once: a second approval
-	// would send the reply twice.
-	if n, err := res.RowsAffected(); err != nil || n == 0 {
-		return apperr.New(apperr.KindConflict, "this draft was already decided")
+	cc, err := json.Marshal(d.Cc)
+	if err != nil {
+		return err
 	}
-	return nil
+	err = r.queryRowContext(ctx, `
+		UPDATE agent_drafts
+		SET "to" = $2, cc = $3, subject = $4, text = $5, html = $6, status = $7, decided_by = $8, updated_at = now()
+		WHERE id = $1 AND status = $9 AND updated_at = $10
+		RETURNING updated_at`,
+		d.ID, to, cc, d.Subject, d.Text, nullString(d.HTML), d.Status, d.DecidedBy, models.AgentDraftPending, d.UpdatedAt,
+	).Scan(&d.UpdatedAt)
+	// Only a pending draft changes, and it is decided only once: a second
+	// approval would send the mail twice.
+	if errors.Is(err, sql.ErrNoRows) {
+		return apperr.New(apperr.KindConflict, "this draft was changed or decided in the meantime, open it again")
+	}
+	return err
 }
 
 // ReopenDraft moves a draft back to pending when SMTP delivery fails so the
@@ -352,12 +365,14 @@ func (r *AgentRepository) HasDraftForMail(ctx context.Context, mailID uuid.UUID)
 	return found, err
 }
 
-// CountDraftsCreatedSince counts the drafts an organization queued since a
-// point in time, for the automation's daily cap.
+// CountDraftsCreatedSince counts the drafts the automation queued for an
+// organization since a point in time, for its daily cap. Drafts a user asked
+// for don't use the cap up.
 func (r *AgentRepository) CountDraftsCreatedSince(ctx context.Context, orgID uuid.UUID, since time.Time) (int64, error) {
 	var n int64
 	err := r.queryRowContext(ctx, `
-		SELECT COUNT(*) FROM agent_drafts WHERE organization_id = $1 AND created_at >= $2`,
+		SELECT COUNT(*) FROM agent_drafts
+		WHERE organization_id = $1 AND created_at >= $2 AND created_by IS NULL`,
 		orgID, since,
 	).Scan(&n)
 	return n, err

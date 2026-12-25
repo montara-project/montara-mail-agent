@@ -1,6 +1,10 @@
 package dtos
 
-import "montara-mail-agent/api/internal/lib/validator"
+import (
+	"encoding/json"
+
+	"montara-mail-agent/api/internal/lib/validator"
+)
 
 // maxNameLen bounds a organization name; the column itself is unbounded.
 const maxNameLen = 100
@@ -12,6 +16,32 @@ type OrganizationBody struct {
 
 func (dto OrganizationBody) Validate(v *validator.MapValidator) {
 	v.Field("name").Required().String().MaxLen(maxNameLen)
+}
+
+// maxPruneDays bounds how long mail may be kept before the prune, ten years;
+// the columns carry the same limit (migration 0023).
+const maxPruneDays = 3650
+
+// PruneDays is a prune_days value that tells null from a missing key: null can
+// let a clean-up start, so a body without the key must not count as one.
+type PruneDays struct {
+	Set  bool
+	Days *int
+}
+
+func (d *PruneDays) UnmarshalJSON(b []byte) error {
+	d.Set = true
+	return json.Unmarshal(b, &d.Days)
+}
+
+// OrganizationPruneBody sets how many days the organization keeps synced
+// mail; null turns the prune off.
+type OrganizationPruneBody struct {
+	PruneDays PruneDays `json:"prune_days"`
+}
+
+func (dto OrganizationPruneBody) Validate(v *validator.MapValidator) {
+	v.Field("prune_days").IntRange(1, maxPruneDays)
 }
 
 // OrganizationListQuery is the organization list binding. `member=1` limits

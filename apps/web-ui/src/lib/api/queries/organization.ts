@@ -6,6 +6,7 @@ import { mutationOptions, queryOptions } from '@tanstack/react-query'
 import { getQueryClient } from '@/lib/providers/react-query'
 
 import type { OrganizationFormDto } from '../dtos/organization/schema'
+import type { MailPruneBody } from '../dtos/settings/mail-prune/schema'
 import type { OrganizationListParams } from '../services/types/organization'
 
 import { services } from '../services'
@@ -66,6 +67,20 @@ const update = (id: string) => {
   })
 }
 
+/** How long the organization's mailboxes keep synced mail. */
+const setPrune = (id: string) => {
+  const qc = getQueryClient()
+
+  return mutationOptions({
+    mutationFn: async (body: MailPruneBody) => {
+      const res = await services.organizations.setPrune(id, body)
+      return res.data
+    },
+    // Awaited, so the form's saved values are in before it settles.
+    onSuccess: () => qc.invalidateQueries({ queryKey: [ORGANIZATION_QUERY_KEY] }),
+  })
+}
+
 const del = () => {
   const qc = getQueryClient()
 
@@ -91,4 +106,12 @@ const stats = (id?: string) =>
     enabled: !!id,
   })
 
-export const organizationQueries = { list, get, create, update, delete: del, stats } as const
+export const organizationQueries = {
+  list,
+  get,
+  create,
+  update,
+  setPrune,
+  delete: del,
+  stats,
+} as const

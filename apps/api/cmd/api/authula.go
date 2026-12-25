@@ -664,6 +664,18 @@ func newAuth(cfg config.Config, mirror, personalOrg func(*authulamodels.User) er
 		Order: -1,
 	})
 
+	// Exchange already created a session. Enforce the role before TOTP, cookies and JWTs.
+	auth.RegisterHook(authulamodels.Hook{
+		Stage: authulamodels.HookAfter,
+		Matcher: func(rc *authulamodels.RequestContext) bool {
+			return strings.HasPrefix(rc.Path, authBasePath+"/magic-link/") && rc.Values[authulamodels.ContextAuthSuccess.String()] == true
+		},
+		Handler: func(rc *authulamodels.RequestContext) error {
+			return restrictMagicLink(rc, users.Role, auth.CoreServices().SessionService.Delete)
+		},
+		Order: 0,
+	})
+
 	// Enforce OIDC auto-provisioning and email verification before
 	// claimVerifiedEmail (1), totp.intercept (5), session (10) and jwt (15):
 	// a refusal leaves neither a session cookie nor tokens.
@@ -761,6 +773,32 @@ func newAuth(cfg config.Config, mirror, personalOrg func(*authulamodels.User) er
 	})
 
 	return auth
+}
+
+func restrictMagicLink(rc *authulamodels.RequestContext, role func(context.Context, uuid.UUID) (string, error), revoke func(context.Context, string) error) error {
+	ctx := rc.Request.Context()
+	if rc.Actor != nil && rc.Actor.Type == authulamodels.ActorUser {
+		if id, err := uuid.Parse(rc.Actor.ID); err == nil {
+			if r, err := role(ctx, id); err == nil && r == constant.RoleUser {
+				return nil
+			}
+		}
+	}
+
+	sid, _ := rc.Values[authulamodels.ContextSessionID.String()].(string)
+	delete(rc.Values, authulamodels.ContextAuthSuccess.String())
+	delete(rc.Values, authulamodels.ContextSessionID.String())
+	delete(rc.Values, authulamodels.ContextSessionToken.String())
+	rc.Actor = nil
+	rc.RedirectURL = ""
+	rc.SetJSONResponse(http.StatusForbidden, map[string]any{"message": "Sign-in denied"})
+	rc.Handled = true
+	if sid != "" {
+		cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		return revoke(cleanup, sid)
+	}
+	return nil
 }
 
 // signInPaths are the routes that complete a sign-in. reqCtx.Path carries the

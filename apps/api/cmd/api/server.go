@@ -71,6 +71,7 @@ func serve(app *app.Application) error {
 		go mailagent.AutoDraftLoop(ctx, app, every, app.Config.App.AgentAutoDraftDailyCap)
 	}
 	go sweepActivityLogs(ctx, app)
+	go sweepMailPrune(ctx, app)
 	go sweepTokenUsage(ctx, app)
 	go app.IPBlocks.Run(ctx)
 
@@ -177,6 +178,49 @@ func sweepActivityLogs(ctx context.Context, app *app.Application) {
 		case <-ticker.C:
 			sweep()
 		}
+	}
+}
+
+// sweepMailPrune drops the synced mail past its mailbox's prune_days, once at
+// boot and then once a day. Nothing is pruned until an owner turns it on.
+func sweepMailPrune(ctx context.Context, app *app.Application) {
+	pruneMail(ctx, app)
+	ticker := time.NewTicker(24 * time.Hour)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			pruneMail(ctx, app)
+		}
+	}
+}
+
+// pruneMail prunes every account, each on its own, so one that fails does not
+// undo or stop the others.
+func pruneMail(ctx context.Context, app *app.Application) {
+	accounts, err := app.Repositories.EmailAccount.All(ctx)
+	if err != nil {
+		app.Logger.Warn("mail prune sweep failed", "error", err)
+		return
+	}
+	var total int64
+	for _, account := range accounts {
+		if ctx.Err() != nil {
+			return // shutting down
+		}
+		pruneCtx, cancel := context.WithTimeout(ctx, 5*time.Minute)
+		deleted, err := app.Repositories.Mail.Prune(pruneCtx, account.ID)
+		cancel()
+		if err != nil {
+			app.Logger.Warn("mail prune failed", "account", account.ID, "error", err)
+			continue
+		}
+		total += deleted
+	}
+	if total > 0 {
+		app.Logger.Info("mail prune sweep", "deleted", total)
 	}
 }
 

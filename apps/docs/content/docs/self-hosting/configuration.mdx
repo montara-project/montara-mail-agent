@@ -70,4 +70,5 @@ Every setting is an environment variable, or the flag of the same name (`/app/ap
 | `ANTHROPIC_API_KEY` | empty | Fallback model for organizations without their own provider. Without it, those organizations get no AI features. |
 | `AGENT_AUTO_DRAFT_INTERVAL` | `1h` | How often the agent drafts replies for important unread mail. `0` disables it. |
 | `AGENT_AUTO_DRAFT_DAILY_CAP` | `10` | Drafts each organization may queue per day. |
+| `MARKITDOWN_URL` | empty | Address of the [markitdown container](/self-hosting/docker#cv-upload), which converts uploaded CVs. Without it, nobody can upload a CV. |
 | `ACTIVITY_LOG_RETENTION` | `8760h` | How long activity log entries are kept (they hold IPs and mail subjects). `0` keeps them forever. |

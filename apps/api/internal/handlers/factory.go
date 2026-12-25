@@ -24,6 +24,7 @@ type Handlers struct {
 	IPBlock      *ipBlockHandler
 	Quota        *quotaHandler
 	Billing      *billingHandler
+	Resume       *resumeHandler
 }
 
 func New(app *app.Application) *Handlers {
@@ -46,5 +47,6 @@ func New(app *app.Application) *Handlers {
 		IPBlock:      &ipBlockHandler{app: app},
 		Quota:        &quotaHandler{app: app},
 		Billing:      &billingHandler{app: app},
+		Resume:       &resumeHandler{app: app},
 	}
 }

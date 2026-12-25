@@ -13,7 +13,7 @@ export default function PrivacyPage() {
   return (
     <article className="mx-auto max-w-3xl space-y-4 px-4 py-16 [&_h2]:mt-8 [&_h2]:text-xl [&_h2]:font-semibold [&_li]:text-muted-foreground [&_p]:text-muted-foreground [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-5">
       <h1 className="text-3xl font-bold tracking-tight">Privacy Policy</h1>
-      <p>Last updated: October 31, 2026</p>
+      <p>Last updated: December 25, 2026</p>
 
       <p>
         This policy covers the hosted Montara Mail service at app.montaramail.web.id and this
@@ -45,6 +45,13 @@ export default function PrivacyPage() {
           (their instructions, memory, and style).
         </li>
         <li>
+          <strong>Your CVs:</strong> the files you upload to draft job applications, their text, and
+          the applications drafted from them. Members of your organization can see, edit, and send
+          those drafts, and so can the members of an organization you move the mailbox to. They
+          can&apos;t open your CVs. You can delete a CV in your profile settings, and deleting your
+          account removes the CVs and the applications.
+        </li>
+        <li>
           <strong>Organization settings:</strong> the AI model your organization connects, including
           its API key, which is encrypted.
         </li>
@@ -66,6 +73,10 @@ export default function PrivacyPage() {
         chooses its own model: any OpenAI- or Anthropic-compatible provider, or one it hosts itself.
         Until an organization sets one, the hosted service uses Anthropic. That provider processes
         the content under its own terms. We do not use your email to train AI models.
+      </p>
+      <p>
+        When you ask for a job application, we send your name, the text of the CV you pick, the job
+        post, and your notes to that same model.
       </p>
 
       <h2>Who else handles your data</h2>
@@ -137,9 +148,11 @@ export default function PrivacyPage() {
 
       <h2>Retention and deletion</h2>
       <p>
-        Synced mail stays in Montara Mail while its mailbox is connected. Disconnecting a mailbox
-        removes its synced mail from Montara Mail; the mailbox itself is not touched. To delete your
-        account and everything in it, email us at{' '}
+        Synced mail stays in Montara Mail while its mailbox is connected, unless the
+        organization&apos;s owner turns on the clean-up, which removes older mail from Montara Mail
+        after the number of days they set. Disconnecting a mailbox removes its synced mail from
+        Montara Mail; the mailbox itself is not touched. To delete your account and everything in
+        it, email us at{' '}
         <a href={`mailto:${email}`} className="underline">
           {email}
         </a>{' '}

@@ -16,6 +16,10 @@ var Folders = []string{FolderInbox, FolderArchive, FolderSent, FolderDrafts, Fol
 // MoveTargets are the folders a user may move a mail to.
 var MoveTargets = []string{FolderInbox, FolderArchive, FolderSpam, FolderTrash}
 
+// PruneFolders are the folders the prune may drop old mail from: not what the
+// user wrote.
+var PruneFolders = []string{FolderInbox, FolderArchive, FolderSpam, FolderTrash}
+
 // Mail importance, set by the AI or the user.
 const (
 	ImportanceImportant   = "important"
@@ -50,11 +54,13 @@ const (
 	ProviderICloud  = "icloud"
 	ProviderLark    = "lark"
 	ProviderZoho    = "zoho"
+	ProviderProton  = "proton"
 	ProviderIMAP    = "imap"
 )
 
-// ProviderServers are the fixed IMAP and SMTP servers of the known providers
-// (migration 000009 copies the SMTP ones).
+// ProviderServers are the default IMAP and SMTP servers of the known providers
+// (migration 000009 copies the SMTP ones). Proton uses Proton Mail Bridge
+// defaults and allows per-account host/port overrides.
 var ProviderServers = map[string]struct{ IMAP, SMTP MailServer }{
 	ProviderGmail:   {IMAP: MailServer{"imap.gmail.com", 993}, SMTP: MailServer{"smtp.gmail.com", 465}},
 	ProviderOutlook: {IMAP: MailServer{"outlook.office365.com", 993}, SMTP: MailServer{"smtp.office365.com", 587}},
@@ -62,4 +68,5 @@ var ProviderServers = map[string]struct{ IMAP, SMTP MailServer }{
 	ProviderICloud:  {IMAP: MailServer{"imap.mail.me.com", 993}, SMTP: MailServer{"smtp.mail.me.com", 587}},
 	ProviderLark:    {IMAP: MailServer{"imap.larksuite.com", 993}, SMTP: MailServer{"smtp.larksuite.com", 465}},
 	ProviderZoho:    {IMAP: MailServer{"imap.zoho.com", 993}, SMTP: MailServer{"smtp.zoho.com", 465}},
+	ProviderProton:  {IMAP: MailServer{"127.0.0.1", 1143}, SMTP: MailServer{"127.0.0.1", 1025}},
 }

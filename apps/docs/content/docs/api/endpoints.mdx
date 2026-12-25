@@ -14,6 +14,9 @@ All routes need a signed-in user unless noted. `:id` is a UUID.
 | `GET /v1/me/security` | Whether you have a password, Google sign-in and two-factor sign-in, and whether you are a super user. |
 | `PATCH /v1/me` | Name, avatar (an `https` URL) and timezone. |
 | `PATCH /v1/me/preferences` | Change your app preferences: `split_inbox`. |
+| `GET, POST /v1/me/resumes` | List your CVs, or upload one as a multipart form with a PDF or DOCX in `file`: at most 10 CVs, 5 MB each. The answer holds its text as Markdown (`content`). `503` when the server has no converter. |
+| `GET, PUT, DELETE /v1/me/resumes/:id` | One CV with its `content`; change its `name` and `content` (up to 20,000 characters); or delete it with its file. |
+| `GET /v1/me/resumes/:id/file` | Download the file as it was uploaded. |
 | `PUT /v1/me/password` | Change the password after checking the current one; ends every session and revokes your API keys. |
 | `DELETE /v1/me` | Delete the account for good: `email` must be the caller's own address. Removes the API keys, the memberships, the organizations nobody else belongs to (with their mailboxes and agent data) and every session. The last super user is refused. |
 | `GET /v1/me/activity-logs` | Your own activity. |
@@ -28,6 +31,7 @@ All routes need a signed-in user unless noted. `:id` is a UUID.
 | `GET, POST /v1/organizations` | Yours, or create one (you become its owner). |
 | `GET, PUT, DELETE /v1/organizations/:id` | Read, rename (owner), move to the trash (owner). |
 | `PUT /v1/organizations/:id/restore`, `DELETE /v1/organizations/:id/force` | Restore from the trash, or delete for good. |
+| `PUT /v1/organizations/:id/prune` | Owner only. `prune_days`: how many days its mailboxes keep synced mail, 1 to 3650; `null` turns the clean-up off. |
 | `GET /v1/organizations/:id/stats` | Unread inbox mail, spam and connected accounts. |
 | `GET /v1/organizations/:id/activity-logs` | The organization's audit log. |
 
@@ -41,8 +45,11 @@ All routes need a signed-in user unless noted. `:id` is a UUID.
 | `GET /v1/email-accounts/:id/mails` | One folder, filtered by `importance` and `search`, paginated. |
 | `GET /v1/organizations/:id/mails` | The same across every account of the organization: the global inbox. |
 | `POST /v1/email-accounts/:id/sync` | Sync now. |
+| `PUT /v1/email-accounts/:id/prune` | Owner only. `prune_days`: how many days synced mail is kept, 1 to 3650; `0` never cleans up, `null` follows the organization. |
+| `POST /v1/email-accounts/:id/prune` | Owner only. Clean up now with the saved days; answers `deleted`, how many mails were removed. |
 | `DELETE /v1/email-accounts/:id` | Disconnect and drop the synced mail. |
 | `POST /v1/email-accounts/:id/send` | Send a new mail: To and Cc (20 addresses in all), subject, text and HTML. |
+| `POST /v1/email-accounts/:id/application-drafts` | Draft a job application into the AI Drafts queue: the recruiter's address (`to`), one of your CVs (`resume_id`), `job_post` as text, and optional `notes` and `agent_bot_id`. Nothing is sent. |
 | `GET, PATCH /v1/mails/:id` | Read a mail; mark it read or starred, or set its importance. |
 | `POST /v1/mails/:id/move`, `DELETE /v1/mails/:id` | Move to `inbox`, `archive`, `spam` or `trash`; delete moves to the trash, or deletes for good from it. |
 | `POST /v1/mails/bulk` | One action on many mails of one folder, across accounts: `read`, `unread`, `trash` or `move`. A mail you can't reach refuses the whole request. When one account's server refuses, the other accounts still go through and the error says how many mails did. |
@@ -69,7 +76,9 @@ Send and reply take JSON, or `multipart/form-data` with that JSON in a `payload`
 | `POST /v1/agent/chat` | One assistant turn, streamed as server-sent events. |
 | `GET, POST /v1/agent/conversations`, `GET, DELETE /v1/agent/conversations/:id` | Conversation history. |
 | `POST /v1/agent/actions/:id/approve`, `/deny` | Decide a proposed mail. |
-| `GET /v1/agent/drafts`, `POST /v1/agent/drafts/:id/approve`, `/discard` | The AI Drafts queue. |
+| `GET /v1/agent/drafts`, `POST /v1/agent/drafts/:id/discard` | The AI Drafts queue: automatic replies, and job applications (with `created_by` and `resume_id`). |
+| `PUT /v1/agent/drafts/:id` | Save changes to a waiting draft, with the body of a new mail. A reply keeps its subject. Send the `updated_at` you read to get `409` instead of overwriting somebody else's changes. |
+| `POST /v1/agent/drafts/:id/approve` | Send a draft as it is, or edited: the same body as above, with attachments as a multipart form. |
 | `GET, POST /v1/organizations/:id/agent-bots`, `GET, PUT, DELETE /v1/agent-bots/:id` | Agent bots. |
 | `GET, POST /v1/organizations/:id/skills`, `PUT /v1/organizations/:id/skills/builtin/:key`, `PUT, DELETE /v1/skills/:id` | Skills. |
 | `GET, POST /v1/organizations/:id/mcp-servers`, `POST .../mcp-servers/test` | MCP servers the assistant calls. |

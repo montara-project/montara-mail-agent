@@ -14,6 +14,7 @@ import { organizationServices } from './organization'
 import { passkeyServices } from './passkey'
 import { profileServices } from './profile'
 import { quotaServices } from './quota'
+import { resumeServices } from './resume'
 
 export const services = {
   auth: authServices,
@@ -32,4 +33,5 @@ export const services = {
   ipBlocks: ipBlockServices,
   billing: billingServices,
   quota: quotaServices,
+  resumes: resumeServices,
 } as const

@@ -2,7 +2,15 @@ import type { ISO8601DateString } from '@montara-mail/shared/types/time'
 
 import type { MailFolder } from './mail'
 
-export type EmailProvider = 'gmail' | 'outlook' | 'yahoo' | 'icloud' | 'lark' | 'zoho' | 'imap'
+export type EmailProvider =
+  | 'gmail'
+  | 'outlook'
+  | 'yahoo'
+  | 'icloud'
+  | 'lark'
+  | 'zoho'
+  | 'proton'
+  | 'imap'
 
 /** A mailbox connected over IMAP; the password never leaves the server. */
 export interface EmailAccount {
@@ -23,6 +31,8 @@ export interface EmailAccount {
   synced_at: ISO8601DateString | null
   /** Why the last sync failed; null when it succeeded. */
   sync_error: string | null
+  /** Overrides the organization's clean-up: null follows it, 0 never cleans up. */
+  prune_days: number | null
   /** Unread inbox mail. */
   unread: number
   spam: number

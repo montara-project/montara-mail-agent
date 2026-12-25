@@ -132,7 +132,16 @@ func (s *Syncer) Delete(ctx context.Context, account models.EmailAccount, m mode
 	if err := expunge.Close(); err != nil {
 		return fmt.Errorf("expunge: %w", err)
 	}
-	return s.app.Repositories.Mail.Delete(ctx, m.ID)
+	return s.dropRow(ctx, m)
+}
+
+// dropRow removes the row of a mail gone from the server. The prune may have
+// taken it first, which is as good.
+func (s *Syncer) dropRow(ctx context.Context, m models.Mail) error {
+	if err := s.app.Repositories.Mail.Delete(ctx, m.ID); err != nil && !apperr.IsNotFound(err) {
+		return err
+	}
+	return nil
 }
 
 // SetFlags writes a mail's read and starred states back to the server; nil
@@ -258,7 +267,7 @@ func (s *Syncer) DeleteMany(ctx context.Context, account models.EmailAccount, ma
 		return fmt.Errorf("expunge: %w", err)
 	}
 	for _, m := range mails {
-		if err := s.app.Repositories.Mail.Delete(ctx, m.ID); err != nil {
+		if err := s.dropRow(ctx, m); err != nil {
 			return err
 		}
 	}

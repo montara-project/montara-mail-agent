@@ -477,6 +477,7 @@ Semua rute `/api/v1` kecuali yang tercantum di dua tabel di bawah. Ini termasuk:
 | S-6 | Low | Advisory dependensi + scan belum otomatis | ✅ FIXED (`security-audit.yml`) |
 | S-7 | Info | CSRF: SameSite=Lax + CrossOrigin | ℹ️ NO CHANGE NEEDED |
 | S-8 | Info | `cid:` mati di CSP frame email | ✅ FIXED |
+| S-9 | Low | Pillow `ImageMath` crash (CVE-2026-137940) di image `markitdown`, belum ada versi perbaikan | ⏳ Dikecualikan di `security-audit.yml`: ikut lewat `pdfplumber`, `ImageMath` tidak pernah dipanggil. Hapus pengecualian setelah Pillow diperbaiki |
 
 ---
 

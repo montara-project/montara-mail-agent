@@ -22,6 +22,7 @@ import type { Models } from '@/lib/api/models'
 
 import SectionHeading from '@/components/block/common/section-heading'
 import { SettingsPage } from '@/components/block/common/settings-card'
+import ResumeList from '@/components/block/settings/resume-list'
 import { mailInitials } from '@/components/layout/mail/mail-data'
 import { useHideEmails } from '@/hooks/use-hide-emails'
 import { UpdateProfileSchema } from '@/lib/api/dtos/settings/profile/schema'
@@ -208,6 +209,7 @@ export default function GeneralSettings() {
         // Remounted when the saved profile changes, so the fields start from it.
         <ProfileForm key={me.user.updated_at} user={me.user} />
       )}
+      <ResumeList />
     </SettingsPage>
   )
 }

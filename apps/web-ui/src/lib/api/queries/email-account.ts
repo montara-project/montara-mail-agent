@@ -2,6 +2,8 @@ import { mutationOptions, queryOptions } from '@tanstack/react-query'
 
 import { getQueryClient } from '@/lib/providers/react-query'
 
+import type { JobApplicationBody } from '../dtos/mail/job-application/schema'
+import type { MailPruneBody } from '../dtos/settings/mail-prune/schema'
 import type { Models } from '../models'
 import type {
   EmailAccountBody,
@@ -10,6 +12,7 @@ import type {
 } from '../services/types/email-account'
 
 import { services } from '../services'
+import { AGENT_QUERY_KEY } from './agent'
 import { MAIL_QUERY_KEY } from './mail'
 import { ORGANIZATION_QUERY_KEY } from './organization'
 
@@ -86,6 +89,26 @@ const del = () =>
     onSuccess: invalidateMailboxes,
   })
 
+/** How long one account keeps synced mail. */
+const setPrune = () =>
+  mutationOptions({
+    mutationFn: async ({ id, ...body }: MailPruneBody & { id: string }) => {
+      const res = await services.emailAccounts.setPrune(id, body)
+      return res.data.data
+    },
+    onSuccess: () => getQueryClient().invalidateQueries({ queryKey: [EMAIL_ACCOUNT_QUERY_KEY] }),
+  })
+
+/** Drops the account's old synced mail now. */
+const prune = () =>
+  mutationOptions({
+    mutationFn: async (id: string) => {
+      const res = await services.emailAccounts.prune(id)
+      return res.data.data
+    },
+    onSuccess: invalidateMailboxes,
+  })
+
 /** Moves an account to another of the user's organizations; the mail and the
  * agent data attached to it travel along. */
 const transfer = () =>
@@ -106,6 +129,16 @@ const send = () =>
     },
   })
 
+/** Has the AI draft a job application, which then waits in the drafts queue. */
+const draftApplication = () =>
+  mutationOptions({
+    mutationFn: async ({ accountId, body }: { accountId: string; body: JobApplicationBody }) => {
+      const res = await services.emailAccounts.draftApplication(accountId, body)
+      return res.data.data
+    },
+    onSuccess: () => getQueryClient().invalidateQueries({ queryKey: [AGENT_QUERY_KEY] }),
+  })
+
 export const emailAccountQueries = {
   list,
   create,
@@ -113,6 +146,9 @@ export const emailAccountQueries = {
   oauthConnect,
   oauthFinish,
   send,
+  draftApplication,
+  setPrune,
+  prune,
   delete: del,
   transfer,
 } as const

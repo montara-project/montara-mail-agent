@@ -19,6 +19,7 @@ import (
 
 	"montara-mail-agent/api/internal/lib"
 	"montara-mail-agent/api/internal/lib/apperr"
+	"montara-mail-agent/api/internal/lib/constant"
 	"montara-mail-agent/api/internal/lib/mailoauth"
 	"montara-mail-agent/api/internal/models"
 )
@@ -128,9 +129,15 @@ func (s *Syncer) send(ctx context.Context, account models.EmailAccount, auth smt
 	if deadline, ok := ctx.Deadline(); ok {
 		_ = conn.SetDeadline(deadline)
 	}
-	tlsConfig := &tls.Config{ServerName: host, MinVersion: tls.VersionTLS12, RootCAs: s.RootCAs}
+	isProton := account.Provider == constant.ProviderProton
+	tlsConfig := &tls.Config{
+		ServerName:         host,
+		MinVersion:         tls.VersionTLS12,
+		RootCAs:            s.RootCAs,
+		InsecureSkipVerify: isProton,
+	}
 
-	startTLS := account.SMTPPort == 587 || account.SMTPPort == 25
+	startTLS := account.SMTPPort == 587 || account.SMTPPort == 25 || (isProton && account.SMTPPort != 465)
 	if !startTLS {
 		tlsConn := tls.Client(conn, tlsConfig)
 		if err := tlsConn.HandshakeContext(ctx); err != nil {
@@ -175,7 +182,10 @@ func (s *Syncer) send(ctx context.Context, account models.EmailAccount, auth smt
 	if err := w.Close(); err != nil {
 		return fmt.Errorf("send: %w", err)
 	}
-	return c.Quit()
+	// The server has the mail. Reporting a failed goodbye as a failed send
+	// would make the user send it twice.
+	_ = c.Quit()
+	return nil
 }
 
 func contactLine(contacts []models.MailContact) string {

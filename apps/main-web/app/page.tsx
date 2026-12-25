@@ -11,6 +11,7 @@ import {
   IconMailbox,
   IconPlug,
   IconServer,
+  IconShieldLock,
   IconSparkles,
   IconTag,
   IconWriting,
@@ -58,6 +59,12 @@ const providers = [
     icon: IconMailbox,
     color: '#E42527',
     text: 'Zoho Mail accounts, alongside the rest.',
+  },
+  {
+    name: 'Proton',
+    icon: IconShieldLock,
+    color: '#6D4AFF',
+    text: 'Proton Mail connected via Proton Mail Bridge.',
   },
   {
     name: 'Other IMAP',
@@ -115,7 +122,7 @@ const messages: {
 const steps = [
   {
     title: 'Connect your inboxes',
-    text: 'Add Gmail, Outlook, Yahoo, iCloud, Lark, Zoho, or any IMAP account. Every mailbox syncs into one view.',
+    text: 'Add Gmail, Outlook, Yahoo, iCloud, Lark, Zoho, Proton, or any IMAP account. Every mailbox syncs into one view.',
   },
   {
     title: 'The agent sorts and summarizes',
@@ -131,7 +138,7 @@ const steps = [
 const faqs: { q: string; a: React.ReactNode; text?: string }[] = [
   {
     q: 'Which email providers can I connect?',
-    a: 'Gmail, Outlook, Yahoo, iCloud, Lark, and Zoho, plus any other provider that supports IMAP.',
+    a: 'Gmail, Outlook, Yahoo, iCloud, Lark, Zoho, and Proton (via Bridge), plus any other provider that supports IMAP.',
   },
   {
     q: 'Can I connect more than one account?',
@@ -381,9 +388,9 @@ export default function Home() {
             Email management, handled by an AI agent.
           </h1>
           <p className="mt-6 max-w-2xl text-lg text-pretty text-muted-foreground">
-            Montara Mail brings Gmail, Outlook, Yahoo, iCloud, Lark, Zoho, and any IMAP account into
-            one inbox. Its AI agent sorts every message, summarizes long emails, and drafts replies
-            for you to approve. Open source, and yours to self-host.
+            Montara Mail brings Gmail, Outlook, Yahoo, iCloud, Lark, Zoho, Proton, and any IMAP
+            account into one inbox. Its AI agent sorts every message, summarizes long emails, and
+            drafts replies for you to approve. Open source, and yours to self-host.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Button size="lg" asChild>

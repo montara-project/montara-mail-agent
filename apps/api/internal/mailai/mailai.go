@@ -41,7 +41,7 @@ func from(m models.Mail) string {
 // (or a tool's answer) that writes "</email>" can't end its fence early and
 // pass what follows off as instructions, or as another email's label.
 // Case-insensitive: models read "</EMAIL>" as the same tag.
-var fence = regexp.MustCompile(`(?i)<(/?(?:email|draft|instruction|mcp_result|skill))`)
+var fence = regexp.MustCompile(`(?i)<(/?(?:email|draft|instruction|mcp_result|skill|resume|job_post))`)
 
 // Defuse escapes text that goes inside a prompt fence (see fence).
 func Defuse(text string) string { return fence.ReplaceAllString(text, "&lt;$1") }

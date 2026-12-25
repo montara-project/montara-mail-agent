@@ -1,10 +1,13 @@
 # Dependency vulnerability scan. govulncheck reports only the Go modules the
-# binaries actually call (calls analysis); pnpm audit reports the npm trees.
-# Both run on pushes and pull requests, and weekly, so a newly published
+# binaries actually call (calls analysis); bun audit reports the npm tree that
+# ships (devDependencies excluded, though workspaces' own are still counted);
+# pip-audit resolves and checks the packages of the markitdown image.
+# All run on pushes and pull requests, and weekly, so a newly published
 # advisory surfaces without a push.
 #
 # Fix policy: an advisory found here lands in ISSUES.md with a minimum-version
-# override in pnpm-workspace.yaml (npm) or a go.mod bump (Go) — see S-6 there.
+# override in package.json (npm), a go.mod bump (Go) or a pin in
+# apps/markitdown/requirements.txt (Python) — see S-6 there.
 name: Security Audit
 
 on:
@@ -21,20 +24,22 @@ permissions:
 
 jobs:
   govulncheck:
-    runs-on: ubuntu-latest
+    runs-on: avrea-ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
       - uses: actions/setup-go@v7
         with:
           go-version-file: apps/api/go.mod
+          # Avrea runners cache Go modules and builds themselves.
+          cache: false
 
       - name: Scan Go modules
         working-directory: apps/api
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.8.0 ./...
 
   bun-audit:
-    runs-on: ubuntu-latest
+    runs-on: avrea-ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
@@ -47,3 +52,25 @@ jobs:
 
       - name: Scan npm dependencies
         run: bun run audit:prod
+        env:
+          # Avrea points npm at its package cache; ask npm itself for advisories.
+          npm_config_registry: https://registry.npmjs.org/
+
+  pip-audit:
+    runs-on: avrea-ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          # The version of apps/markitdown/Dockerfile.
+          python-version: '3.13'
+
+      - name: Install pip-audit
+        run: python -m pip install pip-audit==2.10.1
+
+      # CVE-2026-137940 is a crash in Pillow's ImageMath, with no fixed version
+      # yet. Pillow is only there because pdfplumber needs it, and nothing in
+      # the image calls ImageMath. Drop the exception once Pillow is fixed.
+      - name: Scan Python packages
+        run: pip-audit -r apps/markitdown/requirements.txt --ignore-vuln CVE-2026-137940

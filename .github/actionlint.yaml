@@ -1,0 +1,4 @@
+# Runner labels actionlint does not know (https://docs.avrea.com/runners/).
+self-hosted-runner:
+  labels:
+    - avrea-*

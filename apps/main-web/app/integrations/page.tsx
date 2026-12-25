@@ -4,9 +4,9 @@ import { DOCS_URL, pageMetadata } from '@/lib/seo'
 
 export const metadata = pageMetadata({
   path: '/integrations',
-  title: 'Integrations: Gmail, Outlook, Yahoo, IMAP',
+  title: 'Integrations: Gmail, Outlook, Yahoo, Proton, IMAP',
   description:
-    'Connect Gmail, Outlook, Yahoo, iCloud, Lark, Zoho, or any IMAP mailbox to Montara Mail, and manage them all in one inbox with an AI agent.',
+    'Connect Gmail, Outlook, Yahoo, iCloud, Lark, Zoho, Proton Mail, or any IMAP mailbox to Montara Mail, and manage them all in one inbox with an AI agent.',
 })
 
 const providers = [
@@ -33,6 +33,10 @@ const providers = [
   {
     name: 'Zoho',
     text: 'Zoho Mail, connected with an app password once IMAP access is on. Custom-domain and non-US accounts use the IMAP option.',
+  },
+  {
+    name: 'Proton Mail',
+    text: 'Proton Mail, connected through Proton Mail Bridge with your Bridge password and IMAP/SMTP host details.',
   },
   {
     name: 'Any IMAP provider',

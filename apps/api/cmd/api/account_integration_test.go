@@ -305,6 +305,21 @@ func testDeleteAccount(t *testing.T, call callFunc, application *app.Application
 		t.Fatalf("delete the last super user: %d %v, want 409", status, out)
 	}
 
+	// A job application they drafted in an organization that outlives them.
+	if _, err := db.Exec(`
+		WITH org AS (INSERT INTO organizations (name) VALUES ('Outlives Doomed') RETURNING id),
+		account AS (
+			INSERT INTO email_accounts (organization_id, provider, label, email, imap_host, imap_port, smtp_host, smtp_port, username, password)
+			SELECT id, 'gmail', 'Shared', 'shared@example.com', 'h', 1, 'h', 1, 'shared', '' FROM org RETURNING id, organization_id)
+		INSERT INTO agent_drafts (organization_id, email_account_id, "to", subject, text, created_by)
+		SELECT organization_id, id, '[]', 'Doomed application', 'From my CV', $1 FROM account`, user.ID); err != nil {
+		t.Fatalf("seed the application: %v", err)
+	}
+	if _, err := db.Exec(`INSERT INTO resumes (id, user_id, name, content, file_name, content_type, file)
+		VALUES (gen_random_uuid(), $1, 'Doomed CV', 'Go', 'cv.pdf', 'application/pdf', '')`, user.ID); err != nil {
+		t.Fatalf("seed the CV: %v", err)
+	}
+
 	if status, out := call(http.MethodDelete, "/v1/me", token, map[string]string{"email": strings.ToUpper(email)}); status != http.StatusOK {
 		t.Fatalf("delete the account: %d %v", status, out)
 	}
@@ -329,6 +344,8 @@ func testDeleteAccount(t *testing.T, call callFunc, application *app.Application
 	}{
 		{"mirror user", `SELECT count(*) FROM public.users WHERE email = $1`, email},
 		{"authula user", `SELECT count(*) FROM authula.users WHERE email = $1`, email},
+		{"job application", `SELECT count(*) FROM agent_drafts WHERE subject = $1`, "Doomed application"},
+		{"CV", `SELECT count(*) FROM resumes WHERE name = $1`, "Doomed CV"},
 		{"workspace", `SELECT count(*) FROM organizations WHERE name = $1`, "Doomed User's Workspace"},
 	} {
 		var n int

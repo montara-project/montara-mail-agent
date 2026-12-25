@@ -224,6 +224,36 @@ docker network inspect <network> --format '{{(index .IPAM.Config 0).Subnet}}'
   Rate limits and [IP blocks](/self-hosting/ip-blocks) key on the client's address, which the API reads from `X-Forwarded-For` only when the request comes from a trusted proxy. Left empty behind a proxy, every visitor looks like the proxy: one abusive client gets everyone rate-limited or blocked. Trust only the proxy's network, never a wide public range.
 </Callout>
 
+## CV upload
+
+[Job applications](/ai-assistant#job-applications) are drafted from CVs that users upload as PDF or DOCX. A second container turns those files into text. To allow uploads, add it next to the app, on a network of its own, and point `MARKITDOWN_URL` at it:
+
+```yaml title="docker-compose.yml"
+services:
+  montara-mail-agent:
+    # ... as above, plus:
+    environment:
+      MARKITDOWN_URL: http://markitdown:8000
+    networks:
+      - default
+      - markitdown
+
+  markitdown:
+    image: ghcr.io/montara-project/montara-mail-agent/markitdown:latest
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    mem_limit: 512m
+    networks:
+      - markitdown
+
+networks:
+  markitdown:
+    internal: true
+```
+
+Keep the `internal` network and publish no port. The container opens files from your users and asks for no password, so only the app should reach it, and it should reach nothing.
+
 ## Cloud instead of Community
 
 Use `ghcr.io/montara-project/montara-mail-agent/cloud` and change the boot settings:
