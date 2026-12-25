@@ -1,6 +1,10 @@
 package dtos
 
-import "montara-mail-agent/api/internal/lib/validator"
+import (
+	"time"
+
+	"montara-mail-agent/api/internal/lib/validator"
+)
 
 // MailListQuery lists one folder of an account, optionally by importance.
 type MailListQuery struct {
@@ -111,4 +115,12 @@ func (dto MailSendBody) Validate(v *validator.MapValidator) {
 	v.Field("subject").String().MaxLen(998)
 	v.Field("text").Required().String().MaxLen(100000)
 	v.Field("html").String().MaxLen(500000)
+}
+
+// DraftBody is a queued draft as the user edited it. UpdatedAt is the draft's
+// updated_at when they opened it: with it, edits somebody else saved since are
+// answered with a conflict instead of being overwritten.
+type DraftBody struct {
+	MailSendBody
+	UpdatedAt *time.Time `json:"updated_at"`
 }

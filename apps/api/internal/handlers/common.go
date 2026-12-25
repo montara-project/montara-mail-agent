@@ -219,7 +219,12 @@ func attachmentName(name string) string {
 		return "attachment"
 	}
 	if r := []rune(name); len(r) > 200 {
-		name = string(r[:200])
+		// The extension stays: it says what the file is.
+		ext := []rune(path.Ext(name))
+		if len(ext) > 20 {
+			ext = nil
+		}
+		name = string(r[:200-len(ext)]) + string(ext)
 	}
 	return name
 }

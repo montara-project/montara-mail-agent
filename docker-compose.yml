@@ -7,6 +7,8 @@
 # Required env (see .env.deploy.example): APP_SECRET, POSTGRES_PASSWORD,
 # SUPER_USER, AUTH_BASE_URL. The SPA API origin is read from API_URL at runtime;
 # the SPA origin must appear in CORS_ALLOWED_ORIGINS.
+#
+# montara-mail-markitdown converts uploaded CVs. Only the API reaches it.
 
 services:
   montara-mail-postgres:
@@ -74,8 +76,24 @@ services:
       BORDERPAY_BASE_URL: ${BORDERPAY_BASE_URL:-}
       BORDERPAY_RETURN_URL: ${BORDERPAY_RETURN_URL:-https://app.montaramail.web.id/settings/billing}
       SENTRY_DSN: ${SENTRY_DSN:-}
+      MARKITDOWN_URL: http://montara-mail-markitdown:8000
+    networks:
+      - default
+      - markitdown
     expose:
       - '8080'
+
+  # It parses files that users upload: no internet, no secrets, no writable disk.
+  montara-mail-markitdown:
+    build:
+      context: ./apps/markitdown
+    container_name: montara-mail-markitdown
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    mem_limit: 512m
+    networks:
+      - markitdown
 
   montara-mail-web:
     build:
@@ -92,6 +110,10 @@ services:
       API_URL: ${API_URL:-https://api.montaramail.web.id}
     expose:
       - '3000'
+
+networks:
+  markitdown:
+    internal: true
 
 volumes:
   montara-mail-postgres-data:

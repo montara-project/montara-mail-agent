@@ -48,7 +48,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     title: 'Account',
     icon: User,
     items: [
-      { title: 'My Profile', meta: 'Name and avatar', icon: User, url: '/settings/profile' },
+      { title: 'My Profile', meta: 'Name, avatar and CV', icon: User, url: '/settings/profile' },
       { title: 'Mail', meta: 'Inbox layout and privacy', icon: Inbox, url: '/settings/mail' },
       {
         title: 'Security',

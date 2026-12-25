@@ -2,11 +2,11 @@ import { mutationOptions, queryOptions } from '@tanstack/react-query'
 
 import { getQueryClient } from '@/lib/providers/react-query'
 
-import type { AgentConversationBody } from '../services/types/agent'
+import type { AgentConversationBody, DraftBody } from '../services/types/agent'
 
 import { services } from '../services'
 
-const AGENT_QUERY_KEY = 'agent'
+export const AGENT_QUERY_KEY = 'agent'
 
 const conversations = (organizationId?: string) =>
   queryOptions({
@@ -81,13 +81,23 @@ const denyAction = () =>
     onSuccess: invalidateAgent(),
   })
 
-const approveDraft = () =>
+const updateDraft = () =>
   mutationOptions({
-    mutationFn: async (id: string) => {
-      const res = await services.agent.approveDraft(id)
+    mutationFn: async ({ id, body }: { id: string; body: DraftBody }) => {
+      const res = await services.agent.updateDraft(id, body)
       return res.data.data
     },
     onSuccess: invalidateAgent(),
+  })
+
+/** Settled, not only on success: a refused send still keeps the edits it came with. */
+const approveDraft = () =>
+  mutationOptions({
+    mutationFn: async ({ id, body }: { id: string; body?: DraftBody }) => {
+      const res = await services.agent.approveDraft(id, body)
+      return res.data.data
+    },
+    onSettled: invalidateAgent(),
   })
 
 const discardDraft = () =>
@@ -107,6 +117,7 @@ export const agentQueries = {
   deleteConversation,
   approveAction,
   denyAction,
+  updateDraft,
   approveDraft,
   discardDraft,
 } as const

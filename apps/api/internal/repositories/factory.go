@@ -21,6 +21,7 @@ type Repositories struct {
 	Subscription SubscriptionRepository
 	Wallet       WalletRepository
 	Passkey      PasskeyRepository
+	Resume       ResumeRepository
 }
 
 // New builds every repository over db.
@@ -46,5 +47,6 @@ func New(db *sql.DB) Repositories {
 		Subscription: SubscriptionRepository{base},
 		Wallet:       WalletRepository{base},
 		Passkey:      PasskeyRepository{base},
+		Resume:       ResumeRepository{base},
 	}
 }

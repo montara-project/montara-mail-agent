@@ -80,6 +80,14 @@ func routes(r *fiber.App, app *app.Application) {
 	me.Get("/activity-logs", h.ActivityLog.ListMine)
 	me.Patch("/", idempotent, h.Profile.Update)
 	me.Patch("/preferences", idempotent, h.Profile.UpdatePreferences)
+	// The CVs that job applications are written from. An upload is converted
+	// by the markitdown container, so it shares the slow budget.
+	me.Get("/resumes", h.Resume.List)
+	me.Post("/resumes", slow, idempotent, h.Resume.Create)
+	me.Get("/resumes/:id", h.Resume.Get)
+	me.Put("/resumes/:id", idempotent, h.Resume.Update)
+	me.Delete("/resumes/:id", idempotent, h.Resume.Delete)
+	me.Get("/resumes/:id/file", h.Resume.File)
 	me.Put("/password", slow, idempotent, h.Profile.ChangePassword)
 	// Where the user is signed in; revoking one ends its session and tokens.
 	me.Get("/sessions", h.Profile.Sessions)
@@ -176,6 +184,7 @@ func routes(r *fiber.App, app *app.Application) {
 	emailAccounts.Post("/:id/prune", slow, idempotent, h.EmailAccount.Prune)
 	emailAccounts.Post("/:id/sync", slow, h.EmailAccount.Sync)
 	emailAccounts.Post("/:id/send", slow, idempotent, h.EmailAccount.Send)
+	emailAccounts.Post("/:id/application-drafts", slow, idempotent, h.EmailAccount.DraftApplication)
 
 	mails := v1.Group("/mails", m.Authorization)
 	mails.Post("/bulk", slow, idempotent, h.Mail.Bulk)
@@ -229,6 +238,15 @@ func routes(r *fiber.App, app *app.Application) {
 	skills.Put("/:id", idempotent, h.AgentSkill.Update)
 	skills.Delete("/:id", idempotent, h.AgentSkill.Delete)
 
+	// The drafts queue. It calls no model, so it stays out of the agent's AI
+	// budget: registered first, these routes answer before that limiter runs.
+	// Only sending is slow.
+	drafts := v1.Group("/agent/drafts", m.Authorization)
+	drafts.Get("/", h.Agent.Drafts)
+	drafts.Put("/:id", h.Agent.UpdateDraft)
+	drafts.Post("/:id/approve", slow, h.Agent.ApproveDraft)
+	drafts.Post("/:id/discard", h.Agent.DiscardDraft)
+
 	// The mail agent: a copilot over one mailbox, its conversation history,
 	// and the approvals its proposals wait for. The chat streams its answer
 	// over SSE, and one turn can run several model calls, so it shares the
@@ -241,7 +259,4 @@ func routes(r *fiber.App, app *app.Application) {
 	agent.Post("/chat", h.Agent.Chat)
 	agent.Post("/actions/:id/approve", h.Agent.ApproveAction)
 	agent.Post("/actions/:id/deny", h.Agent.DenyAction)
-	agent.Get("/drafts", h.Agent.Drafts)
-	agent.Post("/drafts/:id/approve", h.Agent.ApproveDraft)
-	agent.Post("/drafts/:id/discard", h.Agent.DiscardDraft)
 }

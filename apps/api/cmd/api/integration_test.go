@@ -473,6 +473,7 @@ func TestIntegration(t *testing.T) {
 	testMCPServers(t, call, callStream, application, userToken, superToken, userOrg)
 	testActivityLogs(t, call, userToken, superToken, userOrg, superOrg, userEmail)
 	testMailPrune(t, call, application, db, userToken)
+	testJobApplications(t, call, application, db, userToken, userOrg, superToken, superOrg)
 	testEmailAccountTransfer(t, call, application, db, userToken, userOrg, superToken, superOrg)
 	testMCPEndpoint(t, call, server, application, userToken, superToken, userOrg, superOrg)
 	testIPBlocks(t, call, userToken, superToken)

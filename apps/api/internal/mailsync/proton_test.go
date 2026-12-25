@@ -175,7 +175,8 @@ func serveFakeStartTLSSMTP(t *testing.T, cert tls.Certificate) (*fakeSMTP, int) 
 				f.data = data.String()
 				reply("250 queued")
 			case "QUIT":
-				reply("221 bye")
+				// Hangs up without a goodbye, as some servers do: the mail
+				// was taken all the same.
 				return
 			default:
 				reply("502 unknown")

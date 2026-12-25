@@ -182,7 +182,10 @@ func (s *Syncer) send(ctx context.Context, account models.EmailAccount, auth smt
 	if err := w.Close(); err != nil {
 		return fmt.Errorf("send: %w", err)
 	}
-	return c.Quit()
+	// The server has the mail. Reporting a failed goodbye as a failed send
+	// would make the user send it twice.
+	_ = c.Quit()
+	return nil
 }
 
 func contactLine(contacts []models.MailContact) string {

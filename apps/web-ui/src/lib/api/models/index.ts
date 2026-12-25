@@ -15,6 +15,8 @@ export namespace Models {
   export type Session = import('./user').Session
   export type Passkey = import('./user').Passkey
   export type TOTPSetup = import('./user').TOTPSetup
+  export type Resume = import('./resume').Resume
+  export type ResumeDetail = import('./resume').ResumeDetail
   export type Organization = import('./organization').Organization
   export type OrganizationStats = import('./organization').OrganizationStats
   export type EmailAccount = import('./email-account').EmailAccount

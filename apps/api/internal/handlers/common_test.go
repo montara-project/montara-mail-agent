@@ -1,15 +1,20 @@
 package handlers
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestAttachmentName(t *testing.T) {
 	for in, want := range map[string]string{
-		"plan.pdf":                "plan.pdf",
-		"../../etc/passwd":        "passwd",
-		`C:\Users\me\report.docx`: "report.docx",
-		"bad\r\nBcc: x@evil.test": "badBcc: x@evil.test",
-		"  ":                      "attachment",
-		"":                        "attachment",
+		"plan.pdf":                        "plan.pdf",
+		"../../etc/passwd":                "passwd",
+		`C:\Users\me\report.docx`:         "report.docx",
+		"bad\r\nBcc: x@evil.test":         "badBcc: x@evil.test",
+		"  ":                              "attachment",
+		"":                                "attachment",
+		strings.Repeat("a", 300) + ".pdf": strings.Repeat("a", 196) + ".pdf",
+		strings.Repeat("a", 300):          strings.Repeat("a", 200),
 	} {
 		if got := attachmentName(in); got != want {
 			t.Errorf("attachmentName(%q) = %q, want %q", in, got, want)

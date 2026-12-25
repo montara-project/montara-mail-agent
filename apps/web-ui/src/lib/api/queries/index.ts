@@ -14,6 +14,7 @@ import { organizationQueries } from './organization'
 import { passkeyQueries } from './passkey'
 import { profileQueries } from './profile'
 import { quotaQueries } from './quota'
+import { resumeQueries } from './resume'
 
 export const queries = {
   auth: authQueries,
@@ -32,4 +33,5 @@ export const queries = {
   ipBlocks: ipBlockQueries,
   billing: billingQueries,
   quota: quotaQueries,
+  resumes: resumeQueries,
 } as const

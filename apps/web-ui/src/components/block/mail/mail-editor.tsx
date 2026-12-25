@@ -58,15 +58,15 @@ const theme = {
   },
 }
 
-/** An unsent mail: the Lexical state, so formatting survives, plus its text for a one-line view. */
-export type Draft = { state: string; preview: string }
-
 /** A mail ready to send: Markdown for the text part, HTML for the formatted one. */
 export type Reply = { text: string; html: string }
 
+/** An unsent mail: the Lexical state, so formatting survives, its text for a one-line view, and the mail it would send. */
+export type Draft = Reply & { state: string; preview: string }
+
 type MailEditorProps = {
-  /** A saved draft, or text to start from (a picked suggestion). A new object reloads it. */
-  initial: { state?: string; text?: string }
+  /** A saved draft, or HTML or text to start from (a picked suggestion). A new object reloads it. */
+  initial: { state?: string; html?: string; text?: string }
   onSend: (reply: Reply) => void
   /** Cancel or Escape, with what was written so far (null when empty). */
   onCancel: (draft: Draft | null) => void
@@ -145,13 +145,15 @@ function EditorBody({
     else onAttachmentsChange(next)
   }
   const { commands, activeStates, lexical: editor } = useEditor()
-  const [empty, setEmpty] = React.useState(!(initial.state || initial.text))
+  const [empty, setEmpty] = React.useState(!(initial.state || initial.html || initial.text))
 
   // Load the draft or the starting text, then put the caret at the end.
   React.useEffect(() => {
     if (!editor) return
     if (initial.state) {
       editor.setEditorState(editor.parseEditorState(initial.state))
+    } else if (initial.html) {
+      void commands.importFromHTML(initial.html, { preventFocus: true })
     } else if (initial.text) {
       const text = initial.text
       editor.update(() => {
@@ -164,21 +166,26 @@ function EditorBody({
     return editor.registerUpdateListener(({ editorState }) =>
       editorState.read(() => setEmpty($getRoot().getTextContent().trim() === ''))
     )
+    // The editor's commands are a new object on every render.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [editor, initial])
 
+  const exportMail = (): Reply => ({
+    text: commands.exportToMarkdown(),
+    html: commands.exportToHTML(),
+  })
   const snapshot = (): Draft | null => {
     if (!editor) return null
     const state = editor.getEditorState()
     const preview = state.read(() => $getRoot().getTextContent().trim())
-    return preview ? { state: JSON.stringify(state.toJSON()), preview } : null
+    return preview ? { ...exportMail(), state: JSON.stringify(state.toJSON()), preview } : null
   }
   React.useImperativeHandle(snapshotRef, () => snapshot)
 
   const cancel = () => onCancel(snapshot())
 
   const send = () => {
-    if (!empty && !sending)
-      onSend({ text: commands.exportToMarkdown(), html: commands.exportToHTML() })
+    if (!empty && !sending) onSend(exportMail())
   }
 
   const format = [
