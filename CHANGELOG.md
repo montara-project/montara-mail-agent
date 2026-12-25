@@ -3,6 +3,18 @@
 All notable changes to this project are documented in this file. Versions follow the git tags (`v*`); Docker images are published to ghcr.io with the same version.
 
 
+## [1.13.0](https://github.com/montara-project/montara-mail-agent/compare/v1.12.0...v1.13.0) (2026-12-25)
+
+### Features
+
+* add mail clean-up with a configurable number of days ([bb17f9b](https://github.com/montara-project/montara-mail-agent/commit/bb17f9b158ca70f86588d80467ecc9686a0a977b))
+* add Proton Mail account support via Proton Bridge ([8d29529](https://github.com/montara-project/montara-mail-agent/commit/8d29529f95535a70610df7cb4135d8642a26e19a))
+* draft job applications from uploaded CVs ([2c9e590](https://github.com/montara-project/montara-mail-agent/commit/2c9e5904887354ed3278fb8b9904ee7d515e27b3))
+
+### Bug Fixes
+
+* **api:** limit magic-link sign-in to regular users ([84d8ed3](https://github.com/montara-project/montara-mail-agent/commit/84d8ed39806a6e454a478eb446facc520b8dd46b))
+
 ## [1.12.0](https://github.com/montara-project/montara-mail-agent/compare/v1.11.0...v1.12.0) (2026-12-14)
 
 ### Features
