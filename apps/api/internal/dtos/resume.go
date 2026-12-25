@@ -3,8 +3,7 @@ package dtos
 import "montara-mail-agent/api/internal/lib/validator"
 
 // What a user's CVs may take up. MaxResumeLen, about 5k tokens, bounds what an
-// application is written from. MaxResumeBytes is also the limit of the
-// converter (apps/markitdown/server.py).
+// application is written from.
 const (
 	MaxResumes       = 10
 	MaxResumeBytes   = 5 << 20

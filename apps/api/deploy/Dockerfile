@@ -4,8 +4,22 @@
 #   docker build -f apps/api/deploy/Dockerfile --build-arg EDITION=cloud apps/api
 #   docker build -f apps/api/deploy/Dockerfile --build-arg EDITION=community apps/api
 #
-# The build stage runs on the builder's own architecture and cross-compiles,
-# so a multi-platform image needs no emulation.
+# The Go stage runs on the builder's own architecture and cross-compiles. The
+# Rust one runs on the image's, so that it can try its program.
+
+# anydoc-convert turns uploaded CVs into Markdown. A layer of its own, first:
+# it takes minutes to compile and seldom changes.
+FROM rust:1.100.1-alpine AS convert
+WORKDIR /src
+RUN apk add --no-cache musl-dev
+COPY convert ./
+RUN cargo build --release --locked && mv target/release/anydoc-convert / && rm -rf target
+# An image whose converter does not work is never pushed.
+# memory.docx needs more than the program may use: it has to die by a signal.
+RUN /anydoc-convert pdf < testdata/cv.pdf | grep -q 'Go engineer in Jakarta' \
+    && /anydoc-convert docx < testdata/cv.docx | grep -q 'Go engineer in Jakarta' \
+    && { code=0; /anydoc-convert docx < testdata/memory.docx || code=$?; [ "$code" -ge 128 ]; }
+
 FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine AS build
 WORKDIR /src
 
@@ -29,6 +43,7 @@ FROM gcr.io/distroless/static-debian12:nonroot
 WORKDIR /app
 
 COPY --from=build /out/api /out/migrate /out/healthcheck ./
+COPY --from=convert /anydoc-convert ./
 # The API serves ./public relative to its working directory; the SQL
 # migrations are embedded in the binaries.
 COPY public ./public

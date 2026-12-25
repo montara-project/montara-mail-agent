@@ -81,7 +81,7 @@ func routes(r *fiber.App, app *app.Application) {
 	me.Patch("/", idempotent, h.Profile.Update)
 	me.Patch("/preferences", idempotent, h.Profile.UpdatePreferences)
 	// The CVs that job applications are written from. An upload is converted
-	// by the markitdown container, so it shares the slow budget.
+	// by a process of its own, so it shares the slow budget.
 	me.Get("/resumes", h.Resume.List)
 	me.Post("/resumes", slow, idempotent, h.Resume.Create)
 	me.Get("/resumes/:id", h.Resume.Get)

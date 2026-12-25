@@ -16,7 +16,7 @@ const IGNORED_PATHS = [
   /\.lock$/,
   /(^|\/)(generated|__generated__|cassettes|patches|node_modules|dist|\.agents)\//,
   /\.(generated|gen|min)\.[a-z]+$/,
-  /\.(snap|svg|map|pdf|png|jpe?g|gif|webp|ico|icns|mp4|mov|woff2?|ttf|otf|zip|gz)$/i,
+  /\.(snap|svg|map|pdf|docx|png|jpe?g|gif|webp|ico|icns|mp4|mov|woff2?|ttf|otf|zip|gz)$/i,
   /(^|\/)(CHANGELOG|LICENSE|ISSUES|REPORT|THIRD_PARTY_NOTICES)\.md$/,
   /(^|\/)(design|graft)\//,
 ]

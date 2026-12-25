@@ -68,7 +68,7 @@ func parseFlag(cfg *config.Config) {
 	flag.BoolVar(&cfg.App.AllowPrivateHosts, "allow-private-hosts", envParse("ALLOW_PRIVATE_HOSTS", false, strconv.ParseBool), "Let IMAP servers and LLM base URLs resolve to loopback or private addresses")
 
 	// CV upload
-	flag.StringVar(&cfg.App.MarkitdownURL, "markitdown-url", envString("MARKITDOWN_URL", ""), "Address of the markitdown container that converts uploaded CVs, e.g. http://localhost:8000 (empty turns CV upload off)")
+	flag.StringVar(&cfg.App.AnydocPath, "anydoc-path", envString("ANYDOC_PATH", "/app/anydoc-convert"), "Program that converts uploaded CVs (apps/api/convert; without one there, CV upload is off)")
 
 	// Activity log
 	flag.DurationVar(&cfg.App.ActivityLogRetention, "activity-log-retention", envParse("ACTIVITY_LOG_RETENTION", 365*24*time.Hour, time.ParseDuration), "How long activity log entries are kept before the daily sweep deletes them (0 keeps them forever)")

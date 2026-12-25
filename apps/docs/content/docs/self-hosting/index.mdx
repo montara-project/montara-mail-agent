@@ -19,14 +19,14 @@ Published images:
 ```text
 ghcr.io/montara-project/montara-mail-agent/cloud
 ghcr.io/montara-project/montara-mail-agent/community
-ghcr.io/montara-project/montara-mail-agent/markitdown
 ```
 
-Tags: `vX.Y.Z`, `vX.Y`, `latest`, and `sha-<commit>` for manual builds. The third image is optional: it adds [CV upload](/self-hosting/docker#cv-upload).
+Tags: `vX.Y.Z`, `vX.Y`, `latest`, and `sha-<commit>` for manual builds.
 
 ## What you need
 
 - PostgreSQL 18 (the migrations use `uuidv7()`).
+- About 1 GB of memory to spare for the API when people upload CVs: it converts two at a time, each with at most 512 MB. A usual CV takes about 15 MB.
 - A secret of at least 32 characters for `APP_SECRET`: `openssl rand -base64 32`.
 - A model, if you want AI features: your own provider per organization, or a fallback `ANTHROPIC_API_KEY`. See [AI providers](/self-hosting/llm-providers).
 - HTTPS in front of it for anything beyond your own machine. See [Reverse proxy and HTTPS](/self-hosting/reverse-proxy).

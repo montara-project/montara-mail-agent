@@ -17,9 +17,9 @@ import (
 	"montara-mail-agent/api/internal/app"
 	"montara-mail-agent/api/internal/dtos"
 	"montara-mail-agent/api/internal/lib"
+	"montara-mail-agent/api/internal/lib/anydoc"
 	"montara-mail-agent/api/internal/lib/apperr"
 	"montara-mail-agent/api/internal/lib/constant"
-	"montara-mail-agent/api/internal/lib/markitdown"
 	"montara-mail-agent/api/internal/models"
 )
 
@@ -32,7 +32,7 @@ const (
 // written from. Nobody else reads them, members of their organizations included.
 type resumeHandler struct {
 	app *app.Application
-	// converting holds the users whose upload is being converted. The container
+	// converting holds the users whose upload is being converted. The server
 	// converts two files at a time: one user must not take both places.
 	// ponytail: per API process; count in PostgreSQL if several of them run.
 	converting sync.Map
@@ -94,19 +94,27 @@ func (h *resumeHandler) Create(c fiber.Ctx) error {
 		return apperr.New(apperr.KindTooManyRequests, "your other CV is still being read, try again in a moment")
 	}
 	defer h.converting.Delete(uid)
-	content, err := h.app.Markitdown.Convert(c.Context(), contentType, file)
+	content, err := h.app.Anydoc.Convert(c.Context(), strings.ToLower(strings.TrimPrefix(path.Ext(fileName), ".")), file)
+	if errors.Is(err, anydoc.ErrUnreadable) || errors.Is(err, anydoc.ErrTooComplex) {
+		// The file's fault, unless it happens to every file.
+		h.app.Logger.Warn("resume: file refused", "size", len(file), "type", contentType, "error", err)
+	}
 	switch {
-	case errors.Is(err, markitdown.ErrNotConfigured):
+	case errors.Is(err, anydoc.ErrNotInstalled):
 		return apperr.New(apperr.KindUnavailable, "CV upload is not set up on this server")
-	case errors.Is(err, markitdown.ErrUnreadable):
+	case errors.Is(err, anydoc.ErrUnreadable):
 		return apperr.New(apperr.KindBadRequest, "this file could not be read: it may be damaged or protected with a password")
-	case errors.Is(err, markitdown.ErrTooComplex):
+	case errors.Is(err, anydoc.ErrNeedsOCR):
+		return apperr.New(apperr.KindBadRequest, "this file has a page without text, such as a scan or a picture: remove that page, or upload the CV as DOCX")
+	case errors.Is(err, anydoc.ErrBusy):
+		return apperr.New(apperr.KindUnavailable, "too many CVs are being read, try again in a moment")
+	case errors.Is(err, anydoc.ErrTooComplex):
 		return apperr.New(apperr.KindBadRequest, "this file is too complex to read: export a simpler version")
 	case err != nil:
 		h.app.Logger.Error("resume: conversion failed", "error", err)
 		return apperr.New(apperr.KindBadGateway, "the file could not be converted, try again")
 	case content == "":
-		return apperr.New(apperr.KindBadRequest, "no text found in this file: a scanned CV has to be exported again from the program it was written in")
+		return apperr.New(apperr.KindBadRequest, "no text found in this file: export it again from the program it was written in")
 	case utf8.RuneCountInString(content) > dtos.MaxResumeLen:
 		return apperr.New(apperr.KindBadRequest, "this file holds more than %d characters of text, too long for a CV", dtos.MaxResumeLen)
 	}
