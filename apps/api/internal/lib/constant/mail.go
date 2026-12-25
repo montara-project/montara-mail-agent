@@ -16,6 +16,10 @@ var Folders = []string{FolderInbox, FolderArchive, FolderSent, FolderDrafts, Fol
 // MoveTargets are the folders a user may move a mail to.
 var MoveTargets = []string{FolderInbox, FolderArchive, FolderSpam, FolderTrash}
 
+// PruneFolders are the folders the prune may drop old mail from: not what the
+// user wrote.
+var PruneFolders = []string{FolderInbox, FolderArchive, FolderSpam, FolderTrash}
+
 // Mail importance, set by the AI or the user.
 const (
 	ImportanceImportant   = "important"

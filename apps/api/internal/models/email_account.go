@@ -31,6 +31,8 @@ type EmailAccount struct {
 	OAuthTokenExpiry  *time.Time `db:"oauth_token_expiry" json:"-"`
 	SyncedAt          *time.Time `db:"synced_at" json:"synced_at"`
 	SyncError         *string    `db:"sync_error" json:"sync_error"`
+	// PruneDays overrides the organization's; nil follows it, 0 never prunes.
+	PruneDays *int `db:"prune_days" json:"prune_days"`
 
 	// Counts filled by list queries; not columns. FolderCounts holds every
 	// mail of each folder that has any, read or not.

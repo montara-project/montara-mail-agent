@@ -7,6 +7,7 @@ import type {
 } from '@montara-mail/shared/types/api'
 import type { AxiosResponse } from 'axios'
 
+import type { MailPruneBody } from '../../dtos/settings/mail-prune/schema'
 import type { Models } from '../../models'
 
 export type EmailAccountBody = {
@@ -57,6 +58,9 @@ export type EmailAccountResources = {
     body: { organization_id: string }
   ) => Promise<AxiosItemResponse<Models.EmailAccount>>
   sync: (id: string) => Promise<AxiosItemResponse<Models.EmailAccount>>
+  setPrune: (id: string, body: MailPruneBody) => Promise<AxiosItemResponse<Models.EmailAccount>>
+  /** Runs the daily clean-up on this account now, with its saved days. */
+  prune: (id: string) => Promise<AxiosItemResponse<{ deleted: number }>>
   /** Sends a new mail from the account. */
   send: (id: string, body: MailSendBody) => Promise<AxiosDeleteResponse>
   /** The metadata adds the folder's unread count. */

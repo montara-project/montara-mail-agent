@@ -128,6 +128,7 @@ func routes(r *fiber.App, app *app.Application) {
 	organizations.Post("/", idempotent, h.Organization.Create)
 	organizations.Put("/:id", idempotent, h.Organization.Update)
 	organizations.Delete("/:id", idempotent, h.Organization.Delete)
+	organizations.Put("/:id/prune", idempotent, h.Organization.SetPrune)
 	organizations.Put("/:id/restore", idempotent, h.Organization.Restore)
 	organizations.Delete("/:id/force", idempotent, h.Organization.DeletePermanently)
 	organizations.Get("/:id/stats", h.Organization.Stats)
@@ -171,6 +172,8 @@ func routes(r *fiber.App, app *app.Application) {
 	emailAccounts.Get("/:id/mails", h.EmailAccount.Mails)
 	emailAccounts.Delete("/:id", idempotent, h.EmailAccount.Delete)
 	emailAccounts.Post("/:id/transfer", idempotent, h.EmailAccount.Transfer)
+	emailAccounts.Put("/:id/prune", idempotent, h.EmailAccount.SetPrune)
+	emailAccounts.Post("/:id/prune", slow, idempotent, h.EmailAccount.Prune)
 	emailAccounts.Post("/:id/sync", slow, h.EmailAccount.Sync)
 	emailAccounts.Post("/:id/send", slow, idempotent, h.EmailAccount.Send)
 

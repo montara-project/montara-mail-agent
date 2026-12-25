@@ -21,13 +21,13 @@ type EmailAccountRepository struct {
 const emailAccountColumns = `
 	a.id, a.created_at, a.updated_at, a.organization_id, a.provider, a.label, a.email,
 	a.imap_host, a.imap_port, a.username, a.password, a.oauth_access_token, a.oauth_refresh_token,
-	a.oauth_token_expiry, a.synced_at, a.sync_error, a.smtp_host, a.smtp_port`
+	a.oauth_token_expiry, a.synced_at, a.sync_error, a.smtp_host, a.smtp_port, a.prune_days`
 
 func scanEmailAccount(row rowScanner) (models.EmailAccount, error) {
 	var a models.EmailAccount
 	err := row.Scan(&a.ID, &a.CreatedAt, &a.UpdatedAt, &a.OrganizationID, &a.Provider, &a.Label, &a.Email,
 		&a.IMAPHost, &a.IMAPPort, &a.Username, &a.Password, &a.OAuthAccessToken, &a.OAuthRefreshToken,
-		&a.OAuthTokenExpiry, &a.SyncedAt, &a.SyncError, &a.SMTPHost, &a.SMTPPort)
+		&a.OAuthTokenExpiry, &a.SyncedAt, &a.SyncError, &a.SMTPHost, &a.SMTPPort, &a.PruneDays)
 	return a, translateNotFound("email_accounts", err)
 }
 
@@ -64,7 +64,7 @@ func (r *EmailAccountRepository) UpdateOrganization(ctx context.Context, id, org
 			id, organizationID,
 		).Scan(&moved.ID, &moved.CreatedAt, &moved.UpdatedAt, &moved.OrganizationID, &moved.Provider, &moved.Label, &moved.Email,
 			&moved.IMAPHost, &moved.IMAPPort, &moved.Username, &moved.Password, &moved.OAuthAccessToken, &moved.OAuthRefreshToken,
-			&moved.OAuthTokenExpiry, &moved.SyncedAt, &moved.SyncError, &moved.SMTPHost, &moved.SMTPPort)
+			&moved.OAuthTokenExpiry, &moved.SyncedAt, &moved.SyncError, &moved.SMTPHost, &moved.SMTPPort, &moved.PruneDays)
 		if err != nil {
 			return translateUnique(err, "this email account is already connected in that organization")
 		}
@@ -105,7 +105,7 @@ func (r *EmailAccountRepository) ListByOrganization(ctx context.Context, organiz
 		var a models.EmailAccount
 		err := row.Scan(&a.ID, &a.CreatedAt, &a.UpdatedAt, &a.OrganizationID, &a.Provider, &a.Label, &a.Email,
 			&a.IMAPHost, &a.IMAPPort, &a.Username, &a.Password, &a.OAuthAccessToken, &a.OAuthRefreshToken,
-			&a.OAuthTokenExpiry, &a.SyncedAt, &a.SyncError, &a.SMTPHost, &a.SMTPPort, &a.Unread)
+			&a.OAuthTokenExpiry, &a.SyncedAt, &a.SyncError, &a.SMTPHost, &a.SMTPPort, &a.PruneDays, &a.Unread)
 		return a, err
 	})
 	if err != nil {
@@ -194,6 +194,19 @@ func (r *EmailAccountRepository) SetOAuthTokens(ctx context.Context, id uuid.UUI
 		id, access, refresh, expiry,
 	)
 	return err
+}
+
+// SetPruneDays sets how long the account's synced mail is kept: nil follows
+// the organization, 0 keeps it forever.
+func (r *EmailAccountRepository) SetPruneDays(ctx context.Context, id uuid.UUID, days *int) error {
+	res, err := r.execContext(ctx, `
+		UPDATE email_accounts SET prune_days = $2, updated_at = now() WHERE id = $1`,
+		id, days,
+	)
+	if err != nil {
+		return err
+	}
+	return requireAffected(res, "email account")
 }
 
 // Delete removes an account and, by cascade, its synced mail.

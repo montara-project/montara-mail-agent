@@ -472,6 +472,7 @@ func TestIntegration(t *testing.T) {
 	testLLMProviderScope(t, call, application, userToken, superToken, userOrg)
 	testMCPServers(t, call, callStream, application, userToken, superToken, userOrg)
 	testActivityLogs(t, call, userToken, superToken, userOrg, superOrg, userEmail)
+	testMailPrune(t, call, application, db, userToken)
 	testEmailAccountTransfer(t, call, application, db, userToken, userOrg, superToken, superOrg)
 	testMCPEndpoint(t, call, server, application, userToken, superToken, userOrg, superOrg)
 	testIPBlocks(t, call, userToken, superToken)

@@ -41,3 +41,13 @@ type EmailAccountMoveBody struct {
 func (dto EmailAccountMoveBody) Validate(v *validator.MapValidator) {
 	v.Field("organization_id").Required().Regex(uuidPattern)
 }
+
+// EmailAccountPruneBody sets how many days one mailbox keeps synced mail:
+// null follows the organization, 0 never prunes.
+type EmailAccountPruneBody struct {
+	PruneDays PruneDays `json:"prune_days"`
+}
+
+func (dto EmailAccountPruneBody) Validate(v *validator.MapValidator) {
+	v.Field("prune_days").IntRange(0, maxPruneDays)
+}

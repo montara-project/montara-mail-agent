@@ -67,8 +67,8 @@ the super user, because that needs a running Authula.
 
 Any signed-in user can create an organization and becomes its owner; a user
 can belong to many. Members read and manage the organization's email accounts
-and mail. Only the owner (or a super user) renames or deletes it and sets its
-LLM provider. Someone else's organization, account or mail answers 404.
+and mail. Only the owner (or a super user) renames or deletes it, sets its
+LLM provider and controls the mail clean-up. Someone else's organization, account or mail answers 404.
 
 | Route                                                   | What it does                                                                                   |
 | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
@@ -79,6 +79,8 @@ LLM provider. Someone else's organization, account or mail answers 404.
 | `GET /api/v1/organizations/:id/mails`                  | The same across every account of the organization: the global inbox.                            |
 | `GET /api/v1/email-accounts/:id/mails`                  | One folder (`inbox`, `sent`, `drafts`, `spam`, `trash`), filtered by `importance` and `search`. |
 | `POST /api/v1/email-accounts/:id/sync`                  | Sync now. `DELETE /api/v1/email-accounts/:id` disconnects and drops the synced mail.           |
+| `PUT /api/v1/organizations/:id/prune`, `PUT /api/v1/email-accounts/:id/prune` | Days synced mail is kept (`prune_days`). Organization: `null` is off. Account: `null` follows the organization, `0` is never. |
+| `POST /api/v1/email-accounts/:id/prune`                 | Clean up now with the saved days. The mail server keeps everything.                            |
 | `POST /api/v1/email-accounts/:id/send`                  | Send a new mail through the account's SMTP server: To and Cc (20 addresses in all), subject, text and HTML. |
 | `GET, PATCH /api/v1/mails/:id`                          | Read a mail; mark it read or starred, or set its importance (the AI never overrides the user). |
 | `POST /api/v1/mails/:id/summary`, `/reply-suggestions`  | AI summary (kept after the first call) and up to three short replies.                          |

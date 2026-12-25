@@ -31,6 +31,8 @@ export interface EmailAccount {
   synced_at: ISO8601DateString | null
   /** Why the last sync failed; null when it succeeded. */
   sync_error: string | null
+  /** Overrides the organization's clean-up: null follows it, 0 never cleans up. */
+  prune_days: number | null
   /** Unread inbox mail. */
   unread: number
   spam: number

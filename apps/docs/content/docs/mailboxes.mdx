@@ -32,6 +32,17 @@ Connecting signs in first: a wrong password or a server that refuses IMAP is rep
 
 Read and starred states come from the server when a message is first synced. Gmail archives into All Mail, which is not synced, so archived Gmail mail leaves the app.
 
+## Cleaning up old mail
+
+Montara keeps every mail it synced until you turn the clean-up on. It then removes older mail once a day, from Montara only: **your mail server keeps everything**. Only the owner of the organization can change it.
+
+- **For the organization:** Settings › Mail › **Clean up old mail**. It starts at 90 days and takes 1 to 3650.
+- **For one mailbox:** **Clean up** on the account card. The mailbox follows the organization, has its own number of days, or is never cleaned up. **Prune now** runs the clean-up right away with the saved days.
+
+The clean-up never removes unread, starred or important mail, or anything in Drafts and Sent. It also keeps the newest mail of each folder and mail with an agent draft waiting for approval.
+
+Mail removed this way is not synced again, even after you turn the clean-up off. Montara reads the starred and read states when it first syncs a mail, so a star you add later in another mail app does not protect the copy here.
+
 ## When a sync fails
 
 The account card shows when it last synced and why the last sync failed, if it did; the mail list shows the error too. A changed or revoked app password is the usual cause: disconnect the account and connect it again with a new one.

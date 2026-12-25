@@ -9,6 +9,7 @@ import type {
 import type { AxiosResponse } from 'axios'
 
 import type { OrganizationFormDto } from '../../dtos/organization/schema'
+import type { MailPruneBody } from '../../dtos/settings/mail-prune/schema'
 import type { Models } from '../../models'
 import type { MailListParams } from './email-account'
 
@@ -24,6 +25,7 @@ export type OrganizationResources = {
   get: (id: string) => Promise<AxiosItemResponse<Models.Organization>>
   store: (body: OrganizationFormDto) => Promise<AxiosItemResponse<Models.Organization>>
   update: (id: string, body: OrganizationFormDto) => Promise<AxiosItemResponse<Models.Organization>>
+  setPrune: (id: string, body: MailPruneBody) => Promise<AxiosItemResponse<Models.Organization>>
   delete: (id: string) => Promise<AxiosDeleteResponse>
   stats: (id: string) => Promise<AxiosItemResponse<Models.OrganizationStats>>
   /** One folder across every account of the organization, newest first. */

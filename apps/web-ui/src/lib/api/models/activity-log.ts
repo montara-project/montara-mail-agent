@@ -22,6 +22,8 @@ export type ActivityAction =
   | 'mail.replied'
   | 'mail.forwarded'
   | 'mail.deleted'
+  | 'mail.pruned'
+  | 'mail.prune_updated'
   | 'mcp_server.added'
   | 'mcp_server.updated'
   | 'mcp_server.removed'

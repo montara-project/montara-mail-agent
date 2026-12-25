@@ -13,6 +13,8 @@ const resources = (): EmailAccountResources => ({
   delete: (id) => api.delete(`${path}/${id}`),
   transfer: (id, body) => api.post(`${path}/${id}/transfer`, body),
   sync: (id) => api.post(`${path}/${id}/sync`),
+  setPrune: (id, body) => api.put(`${path}/${id}/prune`, body),
+  prune: (id) => api.post(`${path}/${id}/prune`),
   send: (id, { attachments, ...body }) =>
     api.post(`${path}/${id}/send`, withAttachments(body, attachments)),
   mails: (id, params) => api.get(`${path}/${id}/mails`, { params }),

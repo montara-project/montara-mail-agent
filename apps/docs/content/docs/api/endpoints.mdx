@@ -28,6 +28,7 @@ All routes need a signed-in user unless noted. `:id` is a UUID.
 | `GET, POST /v1/organizations` | Yours, or create one (you become its owner). |
 | `GET, PUT, DELETE /v1/organizations/:id` | Read, rename (owner), move to the trash (owner). |
 | `PUT /v1/organizations/:id/restore`, `DELETE /v1/organizations/:id/force` | Restore from the trash, or delete for good. |
+| `PUT /v1/organizations/:id/prune` | Owner only. `prune_days`: how many days its mailboxes keep synced mail, 1 to 3650; `null` turns the clean-up off. |
 | `GET /v1/organizations/:id/stats` | Unread inbox mail, spam and connected accounts. |
 | `GET /v1/organizations/:id/activity-logs` | The organization's audit log. |
 
@@ -41,6 +42,8 @@ All routes need a signed-in user unless noted. `:id` is a UUID.
 | `GET /v1/email-accounts/:id/mails` | One folder, filtered by `importance` and `search`, paginated. |
 | `GET /v1/organizations/:id/mails` | The same across every account of the organization: the global inbox. |
 | `POST /v1/email-accounts/:id/sync` | Sync now. |
+| `PUT /v1/email-accounts/:id/prune` | Owner only. `prune_days`: how many days synced mail is kept, 1 to 3650; `0` never cleans up, `null` follows the organization. |
+| `POST /v1/email-accounts/:id/prune` | Owner only. Clean up now with the saved days; answers `deleted`, how many mails were removed. |
 | `DELETE /v1/email-accounts/:id` | Disconnect and drop the synced mail. |
 | `POST /v1/email-accounts/:id/send` | Send a new mail: To and Cc (20 addresses in all), subject, text and HTML. |
 | `GET, PATCH /v1/mails/:id` | Read a mail; mark it read or starred, or set its importance. |

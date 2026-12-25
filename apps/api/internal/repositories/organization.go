@@ -16,11 +16,11 @@ type OrganizationRepository struct {
 }
 
 const organizationColumns = `
-	id, created_at, updated_at, deleted_at, name`
+	id, created_at, updated_at, deleted_at, name, prune_days`
 
 func scanOrganization(row rowScanner) (models.Organization, error) {
 	var c models.Organization
-	err := row.Scan(&c.ID, &c.CreatedAt, &c.UpdatedAt, &c.DeletedAt, &c.Name)
+	err := row.Scan(&c.ID, &c.CreatedAt, &c.UpdatedAt, &c.DeletedAt, &c.Name, &c.PruneDays)
 	return c, translateNotFound("organizations", err)
 }
 
@@ -192,6 +192,20 @@ func (r *OrganizationRepository) Update(ctx context.Context, c models.Organizati
 		SET name = $2, updated_at = now()
 		WHERE id = $1 AND deleted_at IS NULL`,
 		c.ID, c.Name,
+	)
+	if err != nil {
+		return err
+	}
+	return requireAffected(res, "organization")
+}
+
+// SetPruneDays sets how long the organization's synced mail is kept; nil
+// keeps it forever.
+func (r *OrganizationRepository) SetPruneDays(ctx context.Context, id uuid.UUID, days *int) error {
+	res, err := r.execContext(ctx, `
+		UPDATE organizations SET prune_days = $2, updated_at = now()
+		WHERE id = $1 AND deleted_at IS NULL`,
+		id, days,
 	)
 	if err != nil {
 		return err

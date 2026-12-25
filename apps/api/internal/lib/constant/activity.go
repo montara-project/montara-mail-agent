@@ -19,6 +19,8 @@ const (
 	ActivityMailReplied             = "mail.replied"
 	ActivityMailForwarded           = "mail.forwarded"
 	ActivityMailDeleted             = "mail.deleted"
+	ActivityMailPruned              = "mail.pruned"
+	ActivityMailPruneUpdated        = "mail.prune_updated"
 	ActivityAgentBotCreated         = "agent_bot.created"
 	ActivityAgentBotUpdated         = "agent_bot.updated"
 	ActivityAgentBotDeleted         = "agent_bot.deleted"

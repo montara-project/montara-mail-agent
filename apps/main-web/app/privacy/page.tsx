@@ -13,7 +13,7 @@ export default function PrivacyPage() {
   return (
     <article className="mx-auto max-w-3xl space-y-4 px-4 py-16 [&_h2]:mt-8 [&_h2]:text-xl [&_h2]:font-semibold [&_li]:text-muted-foreground [&_p]:text-muted-foreground [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-5">
       <h1 className="text-3xl font-bold tracking-tight">Privacy Policy</h1>
-      <p>Last updated: October 31, 2026</p>
+      <p>Last updated: December 25, 2026</p>
 
       <p>
         This policy covers the hosted Montara Mail service at app.montaramail.web.id and this
@@ -137,9 +137,11 @@ export default function PrivacyPage() {
 
       <h2>Retention and deletion</h2>
       <p>
-        Synced mail stays in Montara Mail while its mailbox is connected. Disconnecting a mailbox
-        removes its synced mail from Montara Mail; the mailbox itself is not touched. To delete your
-        account and everything in it, email us at{' '}
+        Synced mail stays in Montara Mail while its mailbox is connected, unless the
+        organization&apos;s owner turns on the clean-up, which removes older mail from Montara Mail
+        after the number of days they set. Disconnecting a mailbox removes its synced mail from
+        Montara Mail; the mailbox itself is not touched. To delete your account and everything in
+        it, email us at{' '}
         <a href={`mailto:${email}`} className="underline">
           {email}
         </a>{' '}
