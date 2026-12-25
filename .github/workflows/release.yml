@@ -5,13 +5,11 @@
 #   - a semver tag (v1.2.3) publishes v1.2.3, v1.2 and latest
 #   - a manual run publishes the short commit SHA, plus any tag you pass in
 #
-# Images, named <product>/<edition>/<service>, split into standalone API and SPA,
-# and one file converter that both editions share:
+# Images, named <product>/<edition>/<service>, split into standalone API and SPA:
 #   ghcr.io/<owner>/montara-mail-agent/cloud/api      Cloud Edition Go API (apps/api/deploy/Dockerfile)
 #   ghcr.io/<owner>/montara-mail-agent/cloud/web      Cloud Edition nginx SPA (apps/web-ui/deploy/Dockerfile)
 #   ghcr.io/<owner>/montara-mail-agent/community/api  Community Edition Go API (apps/api/deploy/Dockerfile)
 #   ghcr.io/<owner>/montara-mail-agent/community/web  Community Edition nginx SPA (apps/web-ui/deploy/Dockerfile)
-#   ghcr.io/<owner>/montara-mail-agent/markitdown     PDF and DOCX to Markdown (apps/markitdown/Dockerfile)
 #
 # Sites:
 #   apps/main-web  montaramail.web.id       vinext Worker (apps/main-web/cloudflare.config.ts)
@@ -67,9 +65,6 @@ jobs:
             edition: community
             context: .
             file: apps/web-ui/deploy/Dockerfile
-          - image: markitdown
-            context: apps/markitdown
-            file: apps/markitdown/Dockerfile
 
     steps:
       - name: Checkout
@@ -105,8 +100,7 @@ jobs:
           platforms: ${{ env.PLATFORMS }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          # API reads EDITION; web reads EDITION, VITE_APP_NAME, and API_URL;
-          # markitdown reads none.
+          # API reads EDITION; web reads EDITION, VITE_APP_NAME, and API_URL.
           build-args: |
             EDITION=${{ matrix.edition }}
             VITE_APP_NAME=${{ vars.VITE_APP_NAME || 'Montara Mail' }}

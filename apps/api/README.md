@@ -31,7 +31,7 @@ secret is passed as a process argument.
 | `MAIL_SYNC_INTERVAL`                     | How often every connected mailbox is synced, e.g. `5m` (the default). `0` disables the background sync; at least `1m` otherwise.                                     |
 | `ALLOW_PRIVATE_HOSTS`                    | Lets IMAP servers and LLM base URLs typed in by users reach loopback or private addresses, and LLM base URLs use `http`. Off by default; turn on for a local Ollama.  |
 | `ANTHROPIC_API_KEY`                      | Optional fallback model for organizations without their own LLM provider. Without it, those organizations get no AI features.                                        |
-| `MARKITDOWN_URL`                         | Address of the markitdown container (`apps/markitdown`), which converts uploaded CVs to Markdown. Empty turns CV upload off.                                         |
+| `ANYDOC_PATH`                            | Program that converts uploaded CVs to Markdown (`convert`, in the image at the default `/app/anydoc-convert`). Without one there, CV upload is off.                  |
 
 ## Database
 

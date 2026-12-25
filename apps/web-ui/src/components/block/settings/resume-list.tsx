@@ -82,7 +82,8 @@ export default function ResumeList() {
       footer={
         <p className="text-ink-3 text-[0.75rem] text-pretty">
           Only you can open these files. The text of the CV you pick for an application goes to your
-          organization&apos;s AI provider.
+          organization&apos;s AI provider. DOCX files convert best: after uploading a PDF with two
+          columns, check its text.
         </p>
       }
     >

@@ -10,13 +10,12 @@ yourself: the API and the web app ship as a single Docker image.
 
 ## What's inside
 
-A pnpm workspace with five apps:
+A pnpm workspace with four apps:
 
 | App                              | What it is                                                                                         | Stack                                                       |
 | -------------------------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
 | [`apps/api`](apps/api)     | The API: auth, organizations, IMAP sync, SMTP send, AI features, activity log. Also serves the web app in production. | Go 1.27, Fiber v3, PostgreSQL 18, [Authula](https://github.com/Authula/authula), golang-migrate |
 | [`apps/web-ui`](apps/web-ui)     | The mail client (SPA).                                                                             | React, Vite, TanStack Router/Query/Form, Tailwind, Lexical  |
-| [`apps/markitdown`](apps/markitdown) | Converts uploaded CVs (PDF, DOCX) to Markdown for the API. | Python, [markitdown](https://github.com/microsoft/markitdown) |
 | [`apps/main-web`](apps/main-web) | The marketing site: home, contact, privacy, terms.                                                 | vinext on Cloudflare Workers                                |
 | [`apps/docs`](apps/docs)         | The docs at <https://docs.montaramail.web.id>: using, self-hosting, the API, development.          | TanStack Start + Fumadocs, prerendered, on Cloudflare Workers |
 
@@ -105,7 +104,7 @@ app (served at `/`, with `/api` and `/health` kept for the API), `migrate`
 and `healthcheck`, on a distroless, non-root base.
 
 ```sh
-docker build -f apps/api/deploy/Dockerfile --build-arg EDITION=community -t montara-mail-agent/community .
+docker build -f apps/api/deploy/Dockerfile --build-arg EDITION=community -t montara-mail-agent/community apps/api
 ```
 
 `docker-compose.yml` runs PostgreSQL 18, a one-shot migration and
@@ -121,7 +120,6 @@ The images published by the release workflow can be used instead:
 ```text
 ghcr.io/montara-project/montara-mail-agent/cloud
 ghcr.io/montara-project/montara-mail-agent/community
-ghcr.io/montara-project/montara-mail-agent/markitdown
 ```
 
 `DB_DSN` and `APP_SECRET` are required at runtime. Set `AUTH_BASE_URL` to the

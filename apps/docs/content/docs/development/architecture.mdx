@@ -11,7 +11,6 @@ A pnpm workspace under `apps/`:
 | --- | --- | --- |
 | `apps/api` | The API and the background jobs. Serves the web app in production. | Go, Fiber v3, PostgreSQL 18, [Authula](https://github.com/Authula/authula), golang-migrate |
 | `apps/web-ui` | The mail client, a single-page app. | React, Vite, TanStack Router, Query and Form, Tailwind, Lexical |
-| `apps/markitdown` | Converts uploaded CVs (PDF, DOCX) to Markdown for the API. | Python, [markitdown](https://github.com/microsoft/markitdown) |
 | `apps/main-web` | The marketing site. | vinext on Cloudflare Workers |
 | `apps/docs` | These docs. | TanStack Start and Fumadocs, prerendered and served by a Cloudflare Worker |
 
@@ -21,6 +20,7 @@ A pnpm workspace under `apps/`:
 | --- | --- |
 | `cmd/api` | Boot: flags, Authula setup, routes, the Fiber server, background loops. |
 | `cmd/migrate` | The migration CLI; migrations are embedded. |
+| `convert` | A small Rust program around [anydoc](https://github.com/firecrawl/anydoc) that turns an uploaded CV (PDF, DOCX) into Markdown. The API runs it once per file, with no environment and with limits on time and memory. |
 | `internal/handlers` | One handler per resource; membership checks live here. |
 | `internal/repositories` | SQL, one repository per table. |
 | `internal/mailsync` | IMAP sync, classification after each pull, write-back, SMTP send. |

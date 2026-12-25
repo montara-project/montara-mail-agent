@@ -13,10 +13,10 @@ import (
 	"montara-mail-agent/api/internal/app"
 	"montara-mail-agent/api/internal/config"
 	"montara-mail-agent/api/internal/lib"
+	"montara-mail-agent/api/internal/lib/anydoc"
 	"montara-mail-agent/api/internal/lib/constant"
 	"montara-mail-agent/api/internal/lib/llm"
 	"montara-mail-agent/api/internal/lib/mailoauth"
-	"montara-mail-agent/api/internal/lib/markitdown"
 	"montara-mail-agent/api/internal/repositories"
 	"montara-mail-agent/api/internal/seeders"
 )
@@ -161,6 +161,14 @@ func run() error {
 		constant.ProviderZoho:    {ClientID: cfg.MailOAuth.ZohoClientID, ClientSecret: cfg.MailOAuth.ZohoClientSecret},
 	}
 
+	converter := anydoc.New(cfg.App.AnydocPath)
+	if !converter.Installed() {
+		logger.Warn("CV upload is off: no converter", "path", cfg.App.AnydocPath)
+	}
+	if err := anydoc.HideEnvironment(); err != nil {
+		logger.Warn("the environment stays readable to the CV converter", "error", err)
+	}
+
 	return serve(&app.Application{
 		Config:       cfg,
 		Logger:       logger,
@@ -172,6 +180,6 @@ func run() error {
 		MailOAuth:    mailOAuth,
 		Passkeys:     passkeys,
 		HTTPClient:   outboundClient(cfg.App.AllowPrivateHosts),
-		Markitdown:   markitdown.New(cfg.App.MarkitdownURL),
+		Anydoc:       converter,
 	})
 }

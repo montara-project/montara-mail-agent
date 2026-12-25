@@ -1,6 +1,6 @@
 # Third-party notices
 
-Some built-in AI skills (`apps/server/internal/models/agent_skill_sources.go`) are adapted from these MIT-licensed projects. The last one, markitdown, is a program we ship in an image of its own.
+Some built-in AI skills (`apps/server/internal/models/agent_skill_sources.go`) are adapted from these MIT-licensed projects. The last one, anydoc, is a library in a program that the API's images carry.
 
 ## humanizer
 
@@ -58,14 +58,14 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## markitdown
+## anydoc
 
-Source: https://github.com/microsoft/markitdown (installed, unchanged, in the `markitdown` image: `apps/markitdown`)
+Source: https://github.com/firecrawl/anydoc (unchanged, in `anydoc-convert`: `apps/api/convert`)
 
 ```
 MIT License
 
-Copyright (c) Microsoft Corporation.
+Copyright (c) 2026 Sideguide Technologies Inc.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

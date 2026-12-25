@@ -1,0 +1,18 @@
+# Converts an uploaded CV to Markdown, with https://github.com/firecrawl/anydoc.
+# The API's image carries the program (deploy/Dockerfile) and
+# internal/lib/anydoc runs it. To run it on this machine:
+#   cargo build --release --manifest-path convert/Cargo.toml
+#   ANYDOC_PATH=convert/target/release/anydoc-convert
+[package]
+name = "anydoc-convert"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+anydoc = "=0.2.5"
+cap = "0.1"
+
+[profile.release]
+lto = "thin"
+strip = "symbols"

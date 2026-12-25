@@ -2,16 +2,18 @@ package main
 
 import (
 	"bytes"
-	"io"
 	"mime/multipart"
 	"net/http"
-	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"montara-mail-agent/api/internal/app"
 	"montara-mail-agent/api/internal/dtos"
-	"montara-mail-agent/api/internal/lib/markitdown"
+	"montara-mail-agent/api/internal/lib/anydoc"
 )
 
 func postResume(call callFunc, token, name, file string) (int, map[string]any) {
@@ -44,34 +46,33 @@ func testResumes(t *testing.T, call callFunc, application *app.Application, user
 		}
 	}
 
+	application.Anydoc = anydoc.New("")
 	status, out := postResume(call, userToken, "cv.pdf", "%PDF-1.7 cv")
 	must("upload without a converter", status, http.StatusServiceUnavailable, out)
 
-	// The container's answers: apps/markitdown/server.py.
-	var second int
-	converter := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		file, _ := io.ReadAll(r.Body)
-		switch {
-		case bytes.Contains(file, []byte("broken")):
-			w.WriteHeader(http.StatusUnprocessableEntity)
-		case bytes.Contains(file, []byte("complex")):
-			w.WriteHeader(http.StatusGatewayTimeout)
-		case bytes.Contains(file, []byte("twice")):
-			// The same user uploads another one while this one is converted.
-			second, _ = postResume(call, userToken, "cv.pdf", "%PDF-1.7 cv")
-			w.WriteHeader(http.StatusUnprocessableEntity)
-		case bytes.Contains(file, []byte("busy")):
-			w.WriteHeader(http.StatusServiceUnavailable)
-		case bytes.Contains(file, []byte("scan")):
-			_, _ = w.Write([]byte("\n \f"))
-		case bytes.Contains(file, []byte("novel")):
-			_, _ = w.Write([]byte(strings.Repeat("a", dtos.MaxResumeLen+1)))
-		default:
-			_, _ = w.Write([]byte("# Three years of Go\n"))
-		}
-	}))
-	t.Cleanup(converter.Close)
-	application.Markitdown = markitdown.New(converter.URL)
+	// The answers of apps/api/convert, by what the file holds.
+	dir := t.TempDir()
+	program := filepath.Join(dir, "convert")
+	script := `#!/bin/sh
+file=$(/bin/cat)
+case "$file" in
+*broken*) exit 2 ;;
+*picture*) exit 3 ;;
+*complex*) exit 4 ;;
+*failing*) exit 64 ;;
+*scan*) printf '\n \f' ;;
+*novel*) printf '%0` + strconv.Itoa(dtos.MaxResumeLen+1) + `d' 0 ;;
+*twice*)
+	: > "${0%/*}/started"
+	while [ ! -e "${0%/*}/done" ]; do /bin/sleep 0.05; done
+	exit 2 ;;
+*) echo "# Three years of Go" ;;
+esac
+`
+	if err := os.WriteFile(program, []byte(script), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	application.Anydoc = anydoc.New(program)
 
 	for _, tc := range []struct {
 		what, name, file string
@@ -82,11 +83,11 @@ func testResumes(t *testing.T, call callFunc, application *app.Application, user
 		{"a page named PDF", "cv.pdf", "<html>", http.StatusBadRequest},
 		{"a broken file", "cv.pdf", "%PDF-1.7 broken", http.StatusBadRequest},
 		{"a file that is too complex", "cv.pdf", "%PDF-1.7 complex", http.StatusBadRequest},
-		{"two files at once", "cv.pdf", "%PDF-1.7 twice", http.StatusBadRequest},
+		{"a PDF with a page that is a picture", "cv.pdf", "%PDF-1.7 picture", http.StatusBadRequest},
 		{"a scan", "cv.pdf", "%PDF-1.7 scan", http.StatusBadRequest},
 		{"too much text", "cv.pdf", "%PDF-1.7 novel", http.StatusBadRequest},
 		{"too large a file", "cv.pdf", "%PDF-1.7" + strings.Repeat(" ", dtos.MaxResumeBytes), http.StatusBadRequest},
-		{"a busy converter", "cv.pdf", "%PDF-1.7 busy", http.StatusBadGateway},
+		{"a failing converter", "cv.pdf", "%PDF-1.7 failing", http.StatusBadGateway},
 	} {
 		status, out = postResume(call, userToken, tc.name, tc.file)
 		must("upload "+tc.what, status, tc.want, out)
@@ -95,8 +96,26 @@ func testResumes(t *testing.T, call callFunc, application *app.Application, user
 		t.Fatalf("CVs after refused uploads: %v", out)
 	}
 
-	if second != http.StatusTooManyRequests {
-		t.Fatalf("upload during another one: %d", second)
+	// The same user uploads another one while the first is converted.
+	first := make(chan int)
+	go func() {
+		defer close(first) // also when the request fails the test
+		status, _ := postResume(call, userToken, "cv.pdf", "%PDF-1.7 twice")
+		first <- status
+	}()
+	for range 100 {
+		if _, err := os.Stat(filepath.Join(dir, "started")); err == nil {
+			break
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	status, out = postResume(call, userToken, "cv.pdf", "%PDF-1.7 cv")
+	if err := os.WriteFile(filepath.Join(dir, "done"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	must("upload during another one", status, http.StatusTooManyRequests, out)
+	if status := <-first; status != http.StatusBadRequest {
+		t.Fatalf("the first of two uploads: %d", status)
 	}
 
 	id := uploadResume(t, call, userToken, ".pdf", "%PDF-1.7 cv")

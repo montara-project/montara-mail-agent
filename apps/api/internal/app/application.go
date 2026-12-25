@@ -14,11 +14,11 @@ import (
 	"montara-mail-agent/api/internal/config"
 	"montara-mail-agent/api/internal/ipblock"
 	"montara-mail-agent/api/internal/lib"
+	"montara-mail-agent/api/internal/lib/anydoc"
 	"montara-mail-agent/api/internal/lib/apperr"
 	"montara-mail-agent/api/internal/lib/constant"
 	"montara-mail-agent/api/internal/lib/llm"
 	"montara-mail-agent/api/internal/lib/mailoauth"
-	"montara-mail-agent/api/internal/lib/markitdown"
 	"montara-mail-agent/api/internal/lib/period"
 	"montara-mail-agent/api/internal/models"
 	"montara-mail-agent/api/internal/passkey"
@@ -48,8 +48,8 @@ type Application struct {
 	// HTTPClient calls user-supplied hosts, such as an LLM base URL, through
 	// lib.GuardedDialer.
 	HTTPClient *http.Client
-	// Markitdown converts uploaded CVs to Markdown; nil when not configured.
-	Markitdown *markitdown.Client
+	// Anydoc converts uploaded CVs to Markdown.
+	Anydoc *anydoc.Converter
 
 	// plans caches the pricing catalog for the enforcement hot paths (see
 	// plan_catalog.go); its zero value works, filled by ReloadPlans at boot.

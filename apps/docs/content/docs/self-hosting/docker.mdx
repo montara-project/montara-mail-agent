@@ -224,36 +224,6 @@ docker network inspect <network> --format '{{(index .IPAM.Config 0).Subnet}}'
   Rate limits and [IP blocks](/self-hosting/ip-blocks) key on the client's address, which the API reads from `X-Forwarded-For` only when the request comes from a trusted proxy. Left empty behind a proxy, every visitor looks like the proxy: one abusive client gets everyone rate-limited or blocked. Trust only the proxy's network, never a wide public range.
 </Callout>
 
-## CV upload
-
-[Job applications](/ai-assistant#job-applications) are drafted from CVs that users upload as PDF or DOCX. A second container turns those files into text. To allow uploads, add it next to the app, on a network of its own, and point `MARKITDOWN_URL` at it:
-
-```yaml title="docker-compose.yml"
-services:
-  montara-mail-agent:
-    # ... as above, plus:
-    environment:
-      MARKITDOWN_URL: http://markitdown:8000
-    networks:
-      - default
-      - markitdown
-
-  markitdown:
-    image: ghcr.io/montara-project/montara-mail-agent/markitdown:latest
-    restart: unless-stopped
-    read_only: true
-    cap_drop: [ALL]
-    mem_limit: 512m
-    networks:
-      - markitdown
-
-networks:
-  markitdown:
-    internal: true
-```
-
-Keep the `internal` network and publish no port. The container opens files from your users and asks for no password, so only the app should reach it, and it should reach nothing.
-
 ## Cloud instead of Community
 
 Use `ghcr.io/montara-project/montara-mail-agent/cloud` and change the boot settings:
@@ -275,7 +245,7 @@ docker run -d --name montara \
   ghcr.io/montara-project/montara-mail-agent/community:v0.5
 ```
 
-The image holds `/app/api` (the entrypoint), `/app/migrate` and `/app/healthcheck` on a distroless, non-root base. To migrate by hand instead of on boot:
+The image holds `/app/api` (the entrypoint), `/app/migrate`, `/app/healthcheck` and `/app/anydoc-convert`, which reads uploaded CVs, on a distroless, non-root base. To migrate by hand instead of on boot:
 
 ```sh
 docker run --rm --env-file .env --entrypoint /app/migrate \
@@ -287,7 +257,7 @@ docker run --rm --env-file .env --entrypoint /app/migrate \
 Build from the repository root: the image installs from the workspace lockfile.
 
 ```sh
-docker build -f apps/api/deploy/Dockerfile --build-arg EDITION=community -t montara-mail-agent/community .
+docker build -f apps/api/deploy/Dockerfile --build-arg EDITION=community -t montara-mail-agent/community apps/api
 ```
 
 | Build arg | Default | Does |
