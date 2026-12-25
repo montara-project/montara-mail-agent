@@ -10,6 +10,9 @@ import (
 
 	authulamodels "github.com/Authula/authula/models"
 	emailpasswordconstants "github.com/Authula/authula/plugins/email-password/constants"
+	"github.com/google/uuid"
+
+	"montara-mail-agent/api/internal/lib/constant"
 )
 
 func TestRefuseUnverified(t *testing.T) {
@@ -80,6 +83,45 @@ func TestAddTokensToResponse(t *testing.T) {
 		before := string(rc.ResponseBody)
 		if err := addTokensToResponse(rc); err != nil || string(rc.ResponseBody) != before {
 			t.Errorf("body changed to %q (err %v)", rc.ResponseBody, err)
+		}
+	}
+}
+
+func TestRestrictMagicLink(t *testing.T) {
+	for _, tc := range []struct {
+		role string
+		err  error
+		deny bool
+	}{
+		{constant.RoleUser, nil, false},
+		{constant.RoleSuperUser, nil, true},
+		{constant.RoleUser, errors.New("lookup failed"), true},
+	} {
+		id := uuid.New()
+		rc := &authulamodels.RequestContext{
+			Request: &http.Request{},
+			Actor:   &authulamodels.Actor{ID: id.String(), Type: authulamodels.ActorUser},
+			Values: map[string]any{
+				authulamodels.ContextAuthSuccess.String():  true,
+				authulamodels.ContextSessionID.String():    "new",
+				authulamodels.ContextSessionToken.String(): "dummy",
+			},
+		}
+		revoked := false
+		err := restrictMagicLink(rc, func(_ context.Context, uid uuid.UUID) (string, error) {
+			if uid != id {
+				t.Fatal("wrong user")
+			}
+			return tc.role, tc.err
+		}, func(_ context.Context, sid string) error {
+			revoked = sid == "new"
+			return nil
+		})
+		if err != nil || revoked != tc.deny || rc.Handled != tc.deny || (rc.ResponseStatus == http.StatusForbidden) != tc.deny || (rc.Actor == nil) != tc.deny {
+			t.Fatalf("role %q lookup %v: unexpected sign-in result: %v", tc.role, tc.err, err)
+		}
+		if tc.deny && len(rc.Values) != 0 {
+			t.Fatal("retained session values")
 		}
 	}
 }
