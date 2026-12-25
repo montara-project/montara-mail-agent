@@ -251,6 +251,8 @@ is more than one instance; the keys are already opaque, so nothing else changes.
 
 ## Docker
 
+For deployments behind Cloudflare, see the [API firewall and rate limiting rules](deploy/cloudflare.md).
+
 ```sh
 docker build -t montara-mail-agent .
 docker run --env-file .env -p 8080:8080 montara-mail-agent
